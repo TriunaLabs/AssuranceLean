@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof explorer · AssuranceLean</title><link rel="stylesheet" href="atlas.css"></head>
+<body><header><nav aria-label="Main"><a href="index.html">AssuranceLean</a><span><a href="stories.html">User stories</a><a href="proofs.html">Proof explorer</a></span></nav></header>
+<div class="intro"><div><h1>Inside a Lean proof</h1><p>A reviewer needs a traceable quote, a funded request and a grant within the author’s authority. Explore where those three rules meet in one Lean proof, or choose a different decision below.</p></div></div>
+<main><section aria-labelledby="explorer"><h2 id="explorer">Follow a proof</h2>
+<label for="view">Decision</label> <select id="view">
+<option value="dispatch">Dispatch a report</option><option value="expiry">Open a report after expiry</option><option value="budget">Stay within budget across retries</option><option value="artifact">Explain inconclusive file evidence</option><option value="payment">Authorize a payment effect</option><option value="deployment">Authorize a rollout</option></select>
+<p id="claim" aria-live="polite"></p>
+<figure class="graph" style="margin:1rem 0"><figcaption><strong>Checked conclusion and the rules its proof uses</strong></figcaption><p class="scope">Read downward. A branch means the parent’s elaborated proof term directly refers to that selected theorem. Expand a node for the Lean statement, axioms and source.</p><ul class="tree" id="tree"></ul></figure>
+<p><strong>What the application must supply</strong><br><span id="boundary"></span></p><a id="walk" href="index.html#report-workflow">Inspect the worked example</a>
+<noscript><p>Enable JavaScript to browse the map. The <a href="proof-data.js">exported theorem statements and edges</a> and the <a href="index.html#report-workflow">worked example</a> are available directly.</p></noscript></section>
+<section id="steps"><h2>Watch a goal disappear in Lean</h2>
+<p>Why can’t a delivered report open at its expiry tick? Open the project folder in a Lean-enabled editor and find <code>expired_never_opens</code> in <a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/AssuranceRuntime/ReportReview.lean">ReportReview.lean</a>. Move the cursor through the three tactics and read the goal in the Infoview.</p>
+<ol><li><code>intro opened</code> assumes an open succeeded. The goal becomes <code>False</code>.</li>
+<li><code>obtain … beforeExpiry</code> applies the forward direction of <code>opened_iff</code>. The local context now contains both <code>now &lt; g.expiry</code> and the original premise <code>g.expiry ≤ now</code>.</li>
+<li><code>exact Nat.not_lt_of_ge expired beforeExpiry</code> uses the contradiction to discharge the goal. This works for any grant and tick satisfying the expiry premise.</li></ol>
+<p>Compare the general result with a concrete run. With expiry set to 8, the reviewer received the packet at tick 7. At tick 8 the host recorded an expired grant, zero packets released for that open and zero reviewer calls. <a href="index.html#reviewer-open">Inspect the recorded controls</a>.</p></section>
+<section><h2>Make a map for your own theorem</h2><ol>
+<li>State the property you want to review. Write down the conditions the application must establish, such as an authenticated reviewer and an authoritative clock.</li>
+<li>Build your theorem and add its import and quoted name to <code>selected</code> in the <a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/Tests/ProofAtlas.lean">Lean exporter</a>. Include the other theorems whose references you want to see. For an additional explorer view, add the decision to the selector and its reader-facing explanation to <code>proof-explorer.js</code>.</li>
+<li>With Python 3.11+ and the project's pinned Lean and Lake on PATH, run these commands from the repository root. The first rebuilds the imported project modules and writes the snapshot. The second independently regenerates it in memory and fails if the saved data differs.</li></ol>
+<pre><code>python project/export_proof_atlas.py
+python project/export_proof_atlas.py --check</code></pre>
+<p>Open <code>docs/proofs.html</code> directly in a browser. The page reads the local snapshot. For a new imported module, add it to the export script’s Lake build targets too.</p>
+<p>The exporter reads theorem types, references in proof bodies and transitive axioms from Lean. The page draws only references between the selected declarations. Private helpers, definitions and most library steps are outside the drawing. A leaf can still have dependencies. The application assumptions and plain-language explanations are supplied by the tutorial author.</p>
+<p>To inspect a single declaration yourself, use <code>#check</code> for the statement and <code>#print axioms</code> for the axioms; use the Infoview for the changing goal. <a href="https://lean-lang.org/doc/reference/latest/Interacting-with-Lean/">Lean’s inspection commands</a> · <a href="https://lean-lang.org/doc/reference/latest/Tactic-Proofs/">How tactic proofs work</a>.</p></section></main>
+<footer><a href="stories.html">Find another user story →</a></footer>
+<script src="proof-data.js"></script><script src="proof-explorer.js"></script></body></html>

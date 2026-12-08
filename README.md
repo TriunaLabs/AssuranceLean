@@ -4,6 +4,8 @@
 
 **[Start the HTML walkthrough: review a payment change with Lean](https://triunalabs.github.io/AssuranceLean/)**. Follow the design decision, predict the checker’s result, then change one line and make a proof fail. Continue with deployment revocation, tenant isolation and retry recovery. Reading requires only a browser. The [companion Lean file](docs/Walkthrough.lean) runs against the project with Lean 4.35.0. For offline reading, open `docs/index.html` in a checkout.
 
+**[Browse the user stories](https://triunalabs.github.io/AssuranceLean/stories.html)** to find a decision that matters to a customer, operator, architect, auditor or agent developer. Each story includes an acceptance exercise and its current evidence level. The **[proof explorer](https://triunalabs.github.io/AssuranceLean/proofs.html)** lets you follow the report dispatch theorem into its citation, spending and handoff rules, expand the actual Lean statements, and regenerate the map locally.
+
 | Try another design review | What you can check |
 | --- | --- |
 | [End-to-end report review](https://triunalabs.github.io/AssuranceLean/#report-workflow) | Submit one author proposal, run all three gates, and inspect the reservation and reviewer inbox after each outcome. [Runnable workflow](examples/report-review/README.md) |

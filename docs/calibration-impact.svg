@@ -1,0 +1,197 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="808pt" height="494pt" viewBox="0.00 0.00 808.00 494.00">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 483.23)">
+<title>Calibration review</title>
+<polygon fill="white" stroke="none" points="-10.8,10.8 -10.8,-483.23 796.8,-483.23 796.8,10.8 -10.8,10.8" />
+<g id="clust1" class="cluster">
+<title>cluster_Machine releases</title>
+<path fill="#f0f6f5" stroke="#aac6c3" d="M20,-8C20,-8 377,-8 377,-8 383,-8 389,-14 389,-20 389,-20 389,-259.51 389,-259.51 389,-265.51 383,-271.51 377,-271.51 377,-271.51 20,-271.51 20,-271.51 14,-271.51 8,-265.51 8,-259.51 8,-259.51 8,-20 8,-20 8,-14 14,-8 20,-8" />
+<text xml:space="preserve" text-anchor="middle" x="79.75" y="-252.31" font-family="Arial" font-size="16.00" fill="#183b49">Machine releases</text>
+</g>
+<g id="clust2" class="cluster">
+<title>cluster_Batch acceptances</title>
+<path fill="#f0f6f5" stroke="#aac6c3" d="M409,-8C409,-8 766,-8 766,-8 772,-8 778,-14 778,-20 778,-20 778,-259.51 778,-259.51 778,-265.51 772,-271.51 766,-271.51 766,-271.51 409,-271.51 409,-271.51 403,-271.51 397,-265.51 397,-259.51 397,-259.51 397,-20 397,-20 397,-14 403,-8 409,-8" />
+<text xml:space="preserve" text-anchor="middle" x="701.38" y="-252.31" font-family="Arial" font-size="16.00" fill="#183b49">Batch acceptances</text>
+</g>
+
+<g id="node1" class="node">
+<title>certificate</title>
+<g id="a_node1"><a xlink:title="Calibration certificate&#10;north · gauge-7">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMTI2OTYzIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDdoMjBsNSA1djEyIE0xMiA3djMyaDEyIE0xOCAxNWgxMSBNMTggMjFoOCIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMjkiIHI9IjYiLz48cGF0aCBkPSJtMjggMzQtMSA4IDUtMyA1IDMtMS04Ii8+PC9nPjwvc3ZnPg==" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="374" y="-356.55" />
+<text xml:space="preserve" text-anchor="start" x="311.25" y="-293.31" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Calibration certificate</text>
+<text xml:space="preserve" text-anchor="start" x="346.88" y="-280.16" font-family="Arial" font-size="13.00" fill="#183b49">north · gauge-7</text>
+</a>
+</g>
+</g>
+
+<g id="node4" class="node">
+<title>reading-machine-10</title>
+<g id="a_node4"><a xlink:title="Reading at tick 10&#10;Measured value 4">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMTI2OTYzIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTggMzNhMTcgMTcgMCAxIDEgMzIgMHogTTEyIDI0aDMgTTE3IDE1bDIgMyBNMzEgMTVsLTIgMyBNMzYgMjRoLTMgTTI0IDI4bDUtOCIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iMjgiIHI9IjIiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="88" y="-230.76" />
+<text xml:space="preserve" text-anchor="start" x="38.75" y="-167.52" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Reading at tick 10</text>
+<text xml:space="preserve" text-anchor="start" x="53.75" y="-154.37" font-family="Arial" font-size="13.00" fill="#183b49">Measured value 4</text>
+</a>
+</g>
+</g>
+
+<g id="edge3" class="edge">
+<title>certificate:s-&gt;reading-machine-10:n</title>
+<path fill="none" stroke="#126963" stroke-width="1.6" d="M393,-279.51C393,-279.51 198,-271.51 198,-271.51 198,-271.51 137.93,-245.25 115.4,-235.4" />
+<polygon fill="#126963" stroke="#126963" stroke-width="1.6" points="116.61,-233.26 109.22,-232.7 114.65,-237.75 116.61,-233.26" />
+</g>
+
+<g id="node6" class="node">
+<title>reading-machine-09</title>
+<g id="a_node6"><a xlink:title="Reading at tick 9&#10;Measured value 3">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMTI2OTYzIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTggMzNhMTcgMTcgMCAxIDEgMzIgMHogTTEyIDI0aDMgTTE3IDE1bDIgMyBNMzEgMTVsLTIgMyBNMzYgMjRoLTMgTTI0IDI4bDUtOCIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iMjgiIHI9IjIiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="271" y="-230.76" />
+<text xml:space="preserve" text-anchor="start" x="226.25" y="-167.52" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Reading at tick 9</text>
+<text xml:space="preserve" text-anchor="start" x="236.75" y="-154.37" font-family="Arial" font-size="13.00" fill="#183b49">Measured value 3</text>
+</a>
+</g>
+</g>
+
+<g id="edge5" class="edge">
+<title>certificate:s-&gt;reading-machine-09:n</title>
+<path fill="none" stroke="#126963" stroke-width="1.6" d="M393,-279.51C393,-279.51 323.03,-247.05 298.43,-235.64" />
+<polygon fill="#126963" stroke="#126963" stroke-width="1.6" points="299.58,-233.47 292.2,-232.75 297.52,-237.92 299.58,-233.47" />
+</g>
+
+<g id="node8" class="node">
+<title>reading-batch-19</title>
+<g id="a_node8"><a xlink:title="Reading at tick 19&#10;Measured value 8">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMTI2OTYzIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTggMzNhMTcgMTcgMCAxIDEgMzIgMHogTTEyIDI0aDMgTTE3IDE1bDIgMyBNMzEgMTVsLTIgMyBNMzYgMjRoLTMgTTI0IDI4bDUtOCIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iMjgiIHI9IjIiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="477" y="-230.76" />
+<text xml:space="preserve" text-anchor="start" x="427.75" y="-167.52" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Reading at tick 19</text>
+<text xml:space="preserve" text-anchor="start" x="442.75" y="-154.37" font-family="Arial" font-size="13.00" fill="#183b49">Measured value 8</text>
+</a>
+</g>
+</g>
+
+<g id="edge7" class="edge">
+<title>certificate:s-&gt;reading-batch-19:n</title>
+<path fill="none" stroke="#126963" stroke-width="1.6" d="M393,-279.51C393,-279.51 462.97,-247.05 487.57,-235.64" />
+<polygon fill="#126963" stroke="#126963" stroke-width="1.6" points="488.48,-237.92 493.8,-232.75 486.42,-233.47 488.48,-237.92" />
+</g>
+
+<g id="node10" class="node">
+<title>reading-batch-20</title>
+<g id="a_node10"><a xlink:title="Reading at tick 20&#10;Measured value 12">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMTI2OTYzIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTggMzNhMTcgMTcgMCAxIDEgMzIgMHogTTEyIDI0aDMgTTE3IDE1bDIgMyBNMzEgMTVsLTIgMyBNMzYgMjRoLTMgTTI0IDI4bDUtOCIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iMjgiIHI9IjIiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="660" y="-230.76" />
+<text xml:space="preserve" text-anchor="start" x="610.75" y="-167.52" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Reading at tick 20</text>
+<text xml:space="preserve" text-anchor="start" x="622" y="-154.37" font-family="Arial" font-size="13.00" fill="#183b49">Measured value 12</text>
+</a>
+</g>
+</g>
+
+<g id="edge9" class="edge">
+<title>certificate:s-&gt;reading-batch-20:n</title>
+<path fill="none" stroke="#126963" stroke-width="1.6" d="M393,-279.51C393,-279.51 588,-271.51 588,-271.51 588,-271.51 648.07,-245.25 670.6,-235.4" />
+<polygon fill="#126963" stroke="#126963" stroke-width="1.6" points="671.35,-237.75 676.78,-232.7 669.39,-233.26 671.35,-237.75" />
+</g>
+
+<g id="node2" class="node">
+<title>correction</title>
+<g id="a_node2"><a xlink:title="Correction&#10;Sequence 8 · 2 flagged&#10;Ticks 10–19">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjOTY0ZDBjIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEwIDI4aDdsMTQgN1YxMWwtMTQgN2gtN3ogTTE0IDI4bDMgMTBoNWwtMy05IE0zNiAxOGw0LTMgTTM3IDI0aDUgTTM2IDMwbDQgMyIvPjwvZz48L3N2Zz4=" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="283" y="-472.43" />
+<text xml:space="preserve" text-anchor="start" x="261.88" y="-406.35" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Correction</text>
+<text xml:space="preserve" text-anchor="start" x="232.25" y="-393.2" font-family="Arial" font-size="13.00" fill="#183b49">Sequence 8 · 2 flagged</text>
+<text xml:space="preserve" text-anchor="start" x="266" y="-380.2" font-family="Arial" font-size="13.00" fill="#183b49">Ticks 10–19</text>
+</a>
+</g>
+</g>
+
+<g id="edge1" class="edge">
+<title>correction:s-&gt;certificate:n</title>
+<path fill="none" stroke="#964d0c" stroke-width="1.6" d="M302,-379.55C302,-379.55 360.92,-364.66 383.94,-358.84" />
+<polygon fill="#964d0c" stroke="#964d0c" stroke-width="1.6" points="384.47,-361.23 390.65,-357.14 383.27,-356.48 384.47,-361.23" />
+</g>
+
+<g id="node3" class="node">
+<title>withdrawal</title>
+<g id="a_node3"><a xlink:title="Withdrawal&#10;Sequence 12 · 4 flagged&#10;Tick 0 onward">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMjg1ODkyIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEwIDI4aDdsMTQgN1YxMWwtMTQgN2gtN3ogTTE0IDI4bDMgMTBoNWwtMy05IE0zNiAxOGw0LTMgTTM3IDI0aDUgTTM2IDMwbDQgMyIvPjwvZz48L3N2Zz4=" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="466" y="-472.43" />
+<text xml:space="preserve" text-anchor="start" x="442.25" y="-406.35" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">Withdrawal</text>
+<text xml:space="preserve" text-anchor="start" x="411.5" y="-393.2" font-family="Arial" font-size="13.00" fill="#183b49">Sequence 12 · 4 flagged</text>
+<text xml:space="preserve" text-anchor="start" x="443.38" y="-380.2" font-family="Arial" font-size="13.00" fill="#183b49">Tick 0 onward</text>
+</a>
+</g>
+</g>
+
+<g id="edge2" class="edge">
+<title>withdrawal:s-&gt;certificate:n</title>
+<path fill="none" stroke="#285892" stroke-width="1.6" d="M485,-379.55C485,-379.55 424.85,-364.51 401.82,-358.76" />
+<polygon fill="#285892" stroke="#285892" stroke-width="1.6" points="402.73,-356.46 395.35,-357.14 401.55,-361.21 402.73,-356.46" />
+</g>
+
+<g id="node5" class="node">
+<title>machine-10</title>
+<g id="a_node5"><a xlink:title="machine-10&#10;Accepted at sequence 1&#10;Flagged by&#10;Correction + Withdrawal">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjOTY0ZDBjIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTI5IDdIMTJ2MzNoMjRWMTR6IE0yOCA4djhoNyBNMTcgMjNoMTIgTTE3IDI5aDUgTTI0IDMzbDMgMyA3LTgiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="88" y="-130.72" />
+<text xml:space="preserve" text-anchor="start" x="62.75" y="-61.8" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">machine-10</text>
+<text xml:space="preserve" text-anchor="start" x="34.62" y="-48.65" font-family="Arial" font-size="13.00" fill="#183b49">Accepted at sequence 1</text>
+<text xml:space="preserve" text-anchor="start" x="73.62" y="-35.65" font-family="Arial" font-size="13.00" fill="#183b49">Flagged by</text>
+<text xml:space="preserve" text-anchor="start" x="35.38" y="-22.65" font-family="Arial" font-size="13.00" fill="#183b49">Correction + Withdrawal</text>
+</a>
+</g>
+</g>
+
+<g id="edge4" class="edge">
+<title>reading-machine-10:s-&gt;machine-10:n</title>
+<path fill="none" stroke="#964d0c" stroke-width="1.6" d="M107,-153.72C107,-153.72 107,-146.44 107,-140.07" />
+<polygon fill="#964d0c" stroke="#964d0c" stroke-width="1.6" points="109.45,-140.14 107,-133.14 104.55,-140.14 109.45,-140.14" />
+</g>
+
+<g id="node7" class="node">
+<title>machine-09</title>
+<g id="a_node7"><a xlink:title="machine-09&#10;Accepted at sequence 3&#10;Flagged by&#10;Withdrawal">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMjg1ODkyIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTI5IDdIMTJ2MzNoMjRWMTR6IE0yOCA4djhoNyBNMTcgMjNoMTIgTTE3IDI5aDUgTTI0IDMzbDMgMyA3LTgiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="271" y="-130.72" />
+<text xml:space="preserve" text-anchor="start" x="245.75" y="-61.8" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">machine-09</text>
+<text xml:space="preserve" text-anchor="start" x="217.62" y="-48.65" font-family="Arial" font-size="13.00" fill="#183b49">Accepted at sequence 3</text>
+<text xml:space="preserve" text-anchor="start" x="256.62" y="-35.65" font-family="Arial" font-size="13.00" fill="#183b49">Flagged by</text>
+<text xml:space="preserve" text-anchor="start" x="257" y="-22.65" font-family="Arial" font-size="13.00" fill="#183b49">Withdrawal</text>
+</a>
+</g>
+</g>
+
+<g id="edge6" class="edge">
+<title>reading-machine-09:s-&gt;machine-09:n</title>
+<path fill="none" stroke="#285892" stroke-width="1.6" d="M290,-153.72C290,-153.72 290,-146.44 290,-140.07" />
+<polygon fill="#285892" stroke="#285892" stroke-width="1.6" points="292.45,-140.14 290,-133.14 287.55,-140.14 292.45,-140.14" />
+</g>
+
+<g id="node9" class="node">
+<title>batch-19</title>
+<g id="a_node9"><a xlink:title="batch-19&#10;Accepted at sequence 2&#10;Flagged by&#10;Correction + Withdrawal">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjOTY0ZDBjIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTI5IDdIMTJ2MzNoMjRWMTR6IE0yOCA4djhoNyBNMTcgMjNoMTIgTTE3IDI5aDUgTTI0IDMzbDMgMyA3LTgiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="477" y="-130.72" />
+<text xml:space="preserve" text-anchor="start" x="463" y="-61.8" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">batch-19</text>
+<text xml:space="preserve" text-anchor="start" x="423.62" y="-48.65" font-family="Arial" font-size="13.00" fill="#183b49">Accepted at sequence 2</text>
+<text xml:space="preserve" text-anchor="start" x="462.62" y="-35.65" font-family="Arial" font-size="13.00" fill="#183b49">Flagged by</text>
+<text xml:space="preserve" text-anchor="start" x="424.38" y="-22.65" font-family="Arial" font-size="13.00" fill="#183b49">Correction + Withdrawal</text>
+</a>
+</g>
+</g>
+
+<g id="edge8" class="edge">
+<title>reading-batch-19:s-&gt;batch-19:n</title>
+<path fill="none" stroke="#964d0c" stroke-width="1.6" d="M496,-153.72C496,-153.72 496,-146.44 496,-140.07" />
+<polygon fill="#964d0c" stroke="#964d0c" stroke-width="1.6" points="498.45,-140.14 496,-133.14 493.55,-140.14 498.45,-140.14" />
+</g>
+
+<g id="node11" class="node">
+<title>batch-20</title>
+<g id="a_node11"><a xlink:title="batch-20&#10;Accepted at sequence 4&#10;Flagged by&#10;Withdrawal">
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMzhwdCIgaGVpZ2h0PSIzOHB0IiB2aWV3Qm94PSIwIDAgNDggNDgiPjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEyIiBmaWxsPSIjMjg1ODkyIi8+PGcgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTI5IDdIMTJ2MzNoMjRWMTR6IE0yOCA4djhoNyBNMTcgMjNoMTIgTTE3IDI5aDUgTTI0IDMzbDMgMyA3LTgiLz48L2c+PC9zdmc+" width="38px" height="38px" preserveAspectRatio="xMinYMin meet" x="660" y="-130.72" />
+<text xml:space="preserve" text-anchor="start" x="646" y="-61.8" font-family="Arial" font-weight="bold" font-size="16.00" fill="#183b49">batch-20</text>
+<text xml:space="preserve" text-anchor="start" x="606.62" y="-48.65" font-family="Arial" font-size="13.00" fill="#183b49">Accepted at sequence 4</text>
+<text xml:space="preserve" text-anchor="start" x="645.62" y="-35.65" font-family="Arial" font-size="13.00" fill="#183b49">Flagged by</text>
+<text xml:space="preserve" text-anchor="start" x="646" y="-22.65" font-family="Arial" font-size="13.00" fill="#183b49">Withdrawal</text>
+</a>
+</g>
+</g>
+
+<g id="edge10" class="edge">
+<title>reading-batch-20:s-&gt;batch-20:n</title>
+<path fill="none" stroke="#285892" stroke-width="1.6" d="M679,-153.72C679,-153.72 679,-146.44 679,-140.07" />
+<polygon fill="#285892" stroke="#285892" stroke-width="1.6" points="681.45,-140.14 679,-133.14 676.55,-140.14 681.45,-140.14" />
+</g>
+</g>
+</svg>

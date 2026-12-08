@@ -243,6 +243,12 @@ python -B examples/report-review/validate_open.py validation/reviewer-open</code
 <section class="lesson" id="case-history"><h2>Which decisions relied on a corrected certificate?</h2>
 <p>You review machine releases and batch acceptances. Both teams used the same calibration certificate. The laboratory reports that readings taken from tick 10 up to, but excluding, tick 20 are suspect. Every approval was issued at tick 50. Which decisions do you reopen?</p>
 <p>Start with the time of the reading. Follow each signed approval to the exact measurement it authorized, then to the certificate revision that measurement used.</p>
+<figure style="margin:1.25rem 0">
+<div tabindex="0" role="region" aria-label="Calibration diagram, scroll horizontally to view both workflows" style="overflow-x:auto">
+<img src="calibration-impact.svg" style="display:block;width:100%;min-width:46rem;height:auto" alt="Two notices address the north gauge-7 certificate. Measurements at ticks 10 and 19 led to machine-10 and batch-19, flagged by both notices. Only withdrawal flags machine-09 and batch-20, measured at ticks 9 and 20.">
+</div>
+<figcaption>Both notices flag <code>machine-10</code> and <code>batch-19</code>. Withdrawal also flags <code>machine-09</code> and <code>batch-20</code>. <a href="calibration-impact.svg">Open full-size diagram</a> · <a href="calibration-impact.drawio" download>Download editable draw.io file</a></figcaption>
+</figure>
 <details><summary>See the affected decisions</summary>
 <dl class="terms"><dt>Machine at 10 and batch at 19</dt><dd>Both need review. Their measurements used the corrected revision inside the interval.</dd>
 <dt>Machine at 9 and batch at 20</dt><dd>Both remain supported. One reading preceded the interval and the other landed at its exclusive end.</dd>

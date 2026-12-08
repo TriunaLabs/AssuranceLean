@@ -4,6 +4,10 @@ A quality engineer learns that a calibration certificate was unreliable during p
 
 The [tutorial](https://triunalabs.github.io/AssuranceLean/#case-history) uses two synthetic policies. A machine reading must be at most 4. A batch reading must fall between 8 and 12 inclusive. Each policy checks a signed request, approval, measurement and calibration certificate. The approval names the measurement by its signed-envelope SHA-256. The measurement names its calibration revision the same way. Two workflows can share a certificate while their approvals and measurements remain distinct.
 
+![The north correction flags machine-10 and batch-19. Withdrawal also flags machine-09 and batch-20. Each decision shows its measurement tick and original acceptance sequence.](../docs/calibration-impact.svg)
+
+Follow the arrows from each notice through the shared revision to the measurements and accepted decisions. The tick is when the measurement was taken. The sequence is when an acceptance or notice entered the ledger. [Download the editable draw.io diagram](../docs/calibration-impact.drawio).
+
 ## Reproduce from a checkout
 
 From `project/`, use Lean and Lake 4.35.0 from the repository's `lean-toolchain` and a Python environment with pip. The replay requires a new output directory. These commands run on Windows PowerShell and on Linux with a `python` command.
@@ -16,6 +20,13 @@ python -B runtime/demo_case_history.py ../validation/calibration-replay
 ```
 
 The replay generates fresh Ed25519 role keys for each tenant and saves only public keys, signed packets, the SQLite ledger, a historical explanation and a verdict summary. All decisions and both impact queries run through the CLI in separate processes. The normalized summary can be compared as JSON with the [recorded verdicts](../evidence/case-history.json). The hashes and signer IDs in the individual receipts change with fresh keys.
+
+To regenerate both files, put Graphviz's `dot` on your PATH and run the following from `project/`. The renderer queries both notices against a copy of the replay ledger and reads the measurement and original receipt from each affected decision's explanation. Mingrammer Diagrams generates the SVG with custom icons and workflow clusters. The draw.io export uses the same node positions and connections.
+
+```sh
+python -m pip install diagrams==0.25.1
+python -B runtime/render_case_history.py ../validation/calibration-replay ../docs/calibration-impact.svg
+```
 
 From the same directory, inspect the persisted case without rerunning the generator.
 

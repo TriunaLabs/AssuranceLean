@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment receipts · AssuranceLean</title>
+<style>
+:root{--ink:#202e2b;--muted:#50635c;--line:#b9c8c0;--paper:#fafbf6;--green:#17644c;--red:#9a392e;color:var(--ink);background:#eef2eb;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0}.wrap{width:min(67rem,100%);padding:0 clamp(1rem,4vw,3rem);margin:auto}
+header{background:#193b34;color:#f7f7e8;padding:1.1rem 0}header .wrap,.tools,nav,.casehead{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+header a{color:inherit;font-weight:650;text-underline-offset:4px}header span,small,.mono,code,pre{font-family:ui-monospace,Consolas,monospace}header span{font-size:.82rem}main{padding-block:2rem 4rem!important}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(2.6rem,6vw,4.3rem)/1.1 Georgia,serif;letter-spacing:-.04em}h2{font:normal 1.6rem/1.2 Georgia,serif}h3{font-size:1rem}p{max-width:70ch}.intro{margin:.65rem 0 1.6rem;color:var(--muted)}
+nav{justify-content:flex-start;gap:.35rem;border-bottom:1px solid var(--line);margin-bottom:1.25rem}button,.pick{font:inherit;font-size:.92rem;cursor:pointer;border:1px solid var(--line);border-radius:.35rem;background:var(--paper);color:var(--ink);padding:.48rem .85rem}
+nav button{border:0;border-bottom:3px solid transparent;background:transparent;border-radius:0}nav button[aria-pressed=true]{border-color:var(--green);font-weight:700}button:focus-visible,a:focus-visible,summary:focus-visible,.pick:focus-within{outline:3px solid #1376ae;outline-offset:2px}
+.tools{align-items:center;justify-content:flex-start;margin-bottom:1rem}.tools strong{margin-right:auto}.pick{position:relative}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem}
+article,.sheet{background:var(--paper);border:1px solid var(--line);border-radius:.55rem;padding:clamp(1rem,2vw,1.5rem);min-width:0}
+article{border-top:4px solid var(--green)}article.rejected{border-top-color:var(--red)}.casehead{align-items:baseline}.result{font-weight:700;color:var(--green)}.rejected .result{color:var(--red)}
+dl{margin:.85rem 0}dt{font-size:.78rem;font-weight:bold;color:var(--muted);margin:.75rem 0 .1rem}dd{margin:0}dl>dt:not(:first-child){border-top:1px solid var(--line);padding-top:.65rem}
+.events{font-variant-numeric:tabular-nums}details{margin-top:.8rem}summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}details p{margin:.5rem 0}
+a{color:var(--green);text-underline-offset:3px}small,.mono{font-size:.85rem;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf1e9;padding:.8rem}
+.sheet{margin-top:1rem}.sheet h2{margin-bottom:.5rem}.note{font-size:.87rem;color:var(--muted);margin-top:.65rem}#error{color:var(--red);font-weight:650;margin:.5rem 0}
+table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{text-align:left;padding:.55rem .4rem;border-bottom:1px solid var(--line)}th{color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:500px){.tools strong{width:100%}main{padding-top:1.3rem!important}table{font-size:.85rem}th,td{padding:.45rem .15rem}.casehead{gap:.3rem}}
+</style></head>
+<body><header><div class="wrap"><a href="https://github.com/TriunaLabs/AssuranceLean">AssuranceLean</a><span>SQL property ledger</span></div></header>
+<main class="wrap"><h1>Payment receipts</h1><p class="intro">Follow a transfer from the signed request to the rows that reached the ledger.</p>
+<nav aria-label="Evidence views"><button id="compare" aria-pressed="true">Compare attempts</button><button id="fresh" aria-pressed="false">Evidence freshness</button></nav>
+<section id="attempts" aria-label="Payment attempts"><div class="tools"><strong id="source"></strong><label class="pick">Open local result.json<input id="file" type="file" accept=".json,application/json"></label><button id="reset" hidden>Restore recording</button></div>
+<p id="error" role="alert"></p><div id="cases" class="grid"></div>
+<details class="sheet"><summary>Inspect the theorem and database query</summary>
+<p>The checker compares ordered rows, their identities and payloads with the intent and its authorized plan. The published counts below each attempt come from its own SQLite store. <a href="https://github.com/TriunaLabs/AssuranceLean/blob/33e6dac/project/AssuranceRuntime/Adapter.lean">Read the correspondence theorem</a></p>
+<pre>SELECT effect, units FROM application_events
+WHERE tenant = 'demo' AND attempt = 'sql-accept'
+ORDER BY rowid;</pre>
+<p>Run the query against each attempt’s service.sqlite. The rejected fixture’s store returns zero rows. <a href="https://github.com/TriunaLabs/AssuranceLean/tree/main/sql-property-pilot">Reproduce the fixtures and query</a></p></details>
+<p class="note">Opening a file displays its reported observations locally. The pilot validator checks the proof and reads the databases. The viewer does not run those checks.</p></section>
+<section id="freshness" hidden class="sheet" aria-label="Recorded evidence freshness"><h2>When the SQL changes</h2><p>The recorded edit added an integer cast to the audit amount. Changing the SQL bytes made the execution evidence stale. Replaying the edited SQL and its negative control established new evidence.</p>
+<table><thead><tr><th scope="col">Recorded stage</th><th scope="col">Lean proof</th><th scope="col">SQL evidence</th></tr></thead><tbody id="states"></tbody></table><details><summary>Compare the SQL digests</summary><div id="digests"></div></details>
+<p class="note">These stages belong to the bundled pilot recording.</p></section><noscript>Enable JavaScript to inspect the recorded receipts.</noscript></main>
+<script type="application/json" id="recording">{"revision":"33e6dac81e1692b8d8c209ffd7e3ca77b7f59bf1","report":{"release":"10bb373cbf5085e4957d779260e92cf7528f1bc936d6017d59ae170e338d5c96","sql":"f5d0043ac5ebe87b666494c01b7f12f1cd5da1cded76f9da08d209f79268f2b8","positive":{"prepared":{"decision":"allowed","revision":1},"decision":"allowed","observations":[{"phase":"candidate","key":{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"46413236fc60e53bd932a4c8456d1430385d50280fe79dba8eef2c2b66a0aaea"},"intent":{"operation":"payment","body":"","payee":"Bob","payer":"A'lice","units":17},"rows":[{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"46413236fc60e53bd932a4c8456d1430385d50280fe79dba8eef2c2b66a0aaea","effect":"charge","payer":"A'lice","payee":"Bob","units":17,"body":""},{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"46413236fc60e53bd932a4c8456d1430385d50280fe79dba8eef2c2b66a0aaea","effect":"audit","payer":"A'lice","payee":"Bob","units":17,"body":""}]},{"phase":"live rows","key":{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"46413236fc60e53bd932a4c8456d1430385d50280fe79dba8eef2c2b66a0aaea"},"intent":{"operation":"payment","body":"","payee":"Bob","payer":"A'lice","units":17},"rows":[{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"46413236fc60e53bd932a4c8456d1430385d50280fe79dba8eef2c2b66a0aaea","effect":"charge","payer":"A'lice","payee":"Bob","units":17,"body":""},{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"46413236fc60e53bd932a4c8456d1430385d50280fe79dba8eef2c2b66a0aaea","effect":"audit","payer":"A'lice","payee":"Bob","units":17,"body":""}]}],"checkerExit":0,"checkerResult":true,"store":{"rows":[["charge",17],["audit",17]],"postings":[["A'lice",-17],["Bob",17]]}},"negative":{"prepared":{"decision":"allowed","revision":1},"decision":"candidate differs from Lean model","observations":[{"phase":"candidate","key":{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"4d36888444ad179cbf7602aed285cd90973bb1051a3e44fe458cd09b09146147"},"intent":{"operation":"payment","body":"","payee":"Bob","payer":"A'lice","units":17},"rows":[{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"4d36888444ad179cbf7602aed285cd90973bb1051a3e44fe458cd09b09146147","effect":"charge","payer":"A'lice","payee":"Bob","units":18,"body":""},{"tenant":"demo","subject":"sql-example","attempt":"sql-accept","artifact":"4d36888444ad179cbf7602aed285cd90973bb1051a3e44fe458cd09b09146147","effect":"audit","payer":"A'lice","payee":"Bob","units":17,"body":""}]}],"checkerExit":0,"checkerResult":false,"store":{"rows":[],"postings":[]}}},"stages":[["Original SQL","CURRENT","CURRENT"],["After the edit","CURRENT","STALE"],["After replay","CURRENT","CURRENT"]],"digests":{"Original SQL":"f5d0043ac5ebe87b666494c01b7f12f1cd5da1cded76f9da08d209f79268f2b8","Edited SQL":"26673c5001c81a08c8d1dcbdbc2ffa5ee0e2577fad39543abd6f62ca77e079d9"}}</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const recording = JSON.parse($("recording").textContent);
+function node(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+function assert(ok) { if (!ok) throw Error("Unsupported or inconsistent SQL pilot result.json."); }
+function validHash(x) { return typeof x === "string" && /^[0-9a-f]{64}$/.test(x); }
+function pairList(rows) {
+  return Array.isArray(rows) && rows.every(r => Array.isArray(r) && r.length === 2 && typeof r[0] === "string" && Number.isSafeInteger(r[1]));
+}
+function checkCase(c) {
+  const obs = c?.observations?.[0];
+  assert(obs?.phase === "candidate" && obs.intent?.operation === "payment" && c.prepared?.decision === "allowed");
+  assert(Number.isSafeInteger(c.prepared.revision) && c.prepared.revision > 0);
+  assert(typeof obs.intent.payer === "string" && typeof obs.intent.payee === "string" && Number.isSafeInteger(obs.intent.units));
+  assert(validHash(obs.key?.artifact) && ["tenant","subject","attempt"].every(k => typeof obs.key[k] === "string"));
+  assert(Array.isArray(obs.rows) && obs.rows.every(r => typeof r.effect === "string" && Number.isSafeInteger(r.units)));
+  assert(pairList(c.store?.rows) && pairList(c.store?.postings) && c.checkerExit === 0);
+  assert(["allowed","candidate differs from Lean model"].includes(c.decision) && c.checkerResult === (c.decision === "allowed"));
+  if (c.checkerResult) {
+    const live = c.observations[1];
+    assert(c.observations.length === 2 && live?.phase === "live rows" && Array.isArray(live.rows));
+    for (const rows of [obs.rows,live.rows]) {
+      assert(JSON.stringify(rows.map(r => [r.effect,r.units])) === JSON.stringify(c.store.rows));
+    }
+  } else {
+    assert(c.observations.length === 1 && !c.store.rows.length && !c.store.postings.length);
+  }
+}
+function field(dl, title, value) { dl.append(node("dt",title),node("dd",value)); }
+function amounts(pairs) { return pairs.map(([k,v]) => k+" "+v).join(" · "); }
+function card(c,title) {
+  const accepted = c.decision === "allowed";
+  const obs = c.observations[0], intent = obs.intent, key = obs.key;
+  const a = node("article",undefined,accepted ? "accepted" : "rejected");
+  const top = node("div",undefined,"casehead");
+  top.append(node("h2",title),node("span",accepted ? "Accepted" : "Rejected","result"));
+  const dl = node("dl");
+  field(dl,"Requested",intent.units+" units · "+intent.payer+" → "+intent.payee);
+  field(dl,"Authority at preparation",c.prepared.decision+" · revision "+c.prepared.revision);
+  field(dl,"Staged by the adapter",amounts(obs.rows.map(r => [r.effect,r.units])) || "0 rows");
+  field(dl,"Observation checker",c.checkerResult ? "Matched the Lean model" : c.decision);
+  field(dl,"Committed events",c.store.rows.length+" rows"+(c.store.rows.length ? " · "+amounts(c.store.rows) : ""));
+  field(dl,"Ledger postings",c.store.postings.length ? amounts(c.store.postings) : "0 postings");
+  const detail = node("details");
+  detail.append(node("summary","Inspect attempt identity"),node("p","Tenant "+key.tenant+" · subject "+key.subject+" · attempt "+key.attempt),
+    node("p","Artifact SHA-256 · "+key.artifact,"mono"));
+  a.append(top,dl,detail);
+  return a;
+}
+function show(report,local) {
+  assert(validHash(report?.release) && validHash(report.sql));
+  checkCase(report.positive);
+  assert((report.negative !== undefined) === report.positive.checkerResult);
+  const cards = [card(report.positive,"Candidate SQL")];
+  if (report.negative !== undefined) {
+    checkCase(report.negative);
+    assert(!report.negative.checkerResult);
+    cards.push(card(report.negative,"Charge mutation"));
+  }
+  $("cases").replaceChildren(...cards);
+  $("source").textContent = local ? "Local replay · "+local : "Recorded fixtures · "+recording.revision.slice(0,7);
+  $("reset").hidden = !local;
+}
+function select(fresh) {
+  $("attempts").hidden = fresh; $("freshness").hidden = !fresh;
+  $("compare").setAttribute("aria-pressed",String(!fresh)); $("fresh").setAttribute("aria-pressed",String(fresh));
+}
+$("compare").onclick = () => select(false);
+$("fresh").onclick = () => select(true);
+let loadId = 0;
+$("reset").onclick = () => { loadId++; $("error").textContent = ""; show(recording.report,null); };
+$("file").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const id = ++loadId;
+  e.target.value = "";
+  try {
+    if (file.size > 2000000) throw Error("Choose a pilot report smaller than 2 MB.");
+    const report = JSON.parse(await file.text());
+    if (id !== loadId) return;
+    show(report,file.name); $("error").textContent = "";
+  } catch (err) {
+    if (id === loadId) $("error").textContent = "File could not be displayed. "+(err instanceof SyntaxError ? "Invalid JSON." : err.message);
+  }
+};
+for (const [name,proof,sql] of recording.stages) {
+  const tr = node("tr"); tr.append(node("td",name),node("td",proof),node("td",sql)); $("states").append(tr);
+}
+for (const [name,hash] of Object.entries(recording.digests)) $("digests").append(node("p",name+" · "+hash,"mono"));
+show(recording.report,null);
+</script></body></html>

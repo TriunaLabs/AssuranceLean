@@ -1,0 +1,30 @@
+# From research preview to production use
+
+The public preview demonstrates three parts of the Design Proof Language project together. AssuranceLean expresses a contract and checks its proof. AssuranceLib lets a second developer or agent discover and reuse that proof under its stated premises. AssuranceRuntime decides whether the current artifact, tenant, policy, time and evidence authorize an effect, and checks the observed result. The payment receipts illustrate where each claim ends. [Receipt explorer](examples/payment-receipts/index.html) · [Adapter assumptions](project/ADAPTERS.md)
+
+| Stage | Deliverable | Acceptance exercise |
+| --- | --- | --- |
+| Independent reproduction | A receipt viewer, short Lean walkthrough and repeatable CI on the supported platforms. The viewer and Windows reproduction scripts are available in this preview. | An engineer outside the project reproduces the rejected payment from a clean checkout, identifies its empty store, and explains which observations the theorem assumes are faithful. |
+| Independent extension | A versioned Lake dependency, a typed effect interface for new domains, an adapter conformance suite and a review and deprecation process for shared rules. | A second team adds an effect without changing the core, rejects an incorrect implementation and imports a checked contribution into a separate project. |
+| Operational pilot | Observe completion of an asynchronous render job. Compare the provider’s completion record with independently retrieved output and trusted job expectations. Begin with disposable staging jobs. | A reviewer can trace one completion, one mismatch and one indeterminate result to their evidence. After retries and lost acknowledgements the team can reconcile the outcome before considering enforcement. |
+| Product integration (v0.16) | Expose the obligation, current evidence, decision, counterexample and uncovered effects where a Triuna user approves or reviews work. Assign owners for evidence, signing keys, recovery and the adapter. | Measure coverage of eligible effects, unexplained decisions, stale evidence, checking latency and total proof effort including setup and review. Establish operating targets from the pilot. |
+
+## First product pilot — render job completion
+
+A user waiting for a rendered video wants to know whether the promised output for **their job** is available. The proposed observer would read a staging job's completion record and retrieve the named artifact through the consumer-facing read path. It would record the job identity, expected artifact identity, observed digest, time and decision. Independent retrieval checks the published bytes. A trusted manifest binding those bytes to the intended job is an additional prerequisite. File availability alone leaves that binding open.
+
+| Staging control | Expected observation |
+| --- | --- |
+| Completed job with a bound manifest and matching downloaded bytes | Record a match for that job and digest. |
+| Completed job with a different artifact or a mismatched digest | Record a mismatch and preserve the expected and observed identities. |
+| Output cannot be read, or the trusted job-to-artifact binding is missing | Record an indeterminate result and its cause. |
+| A completion acknowledgement is lost and the same job is retried | Reconcile the provider state and observed bytes by job identity. Preserve the earlier observation. |
+
+This is a proposed extension. The existing Lean correspondence theorem covers the current payment and static-route models. A render pilot needs its own completion specification, observation mapping and proof. Its first operational trial is read-only. Enforcing publication also requires ownership of the publication boundary and a tested recovery path.
+
+## Other views for repository users
+
+- A release operator could follow a prepared rollout through revocation to its final decision and see why an unrelated payment remained authorized. The signed inputs and decisions already come from the [live runtime example](project/runtime/demo_live.py).
+- A Lean developer could select a goal, inspect the proposed rule and missing hypotheses, then export a checked proof or inspect a counterexample. The [agent workflow](project/AGENT-PROOFS.md) supplies the receipts and reusable module.
+
+The next independent milestones are outside reproduction and a workflow contributed by a second team. Broader operational coverage and production readiness remain open.

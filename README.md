@@ -8,6 +8,20 @@ AssuranceLean is a research preview for proving what a workflow may do and check
 | AssuranceLib | Discover a rule, use it against a pinned goal, repair a failed proof and publish a kernel-checked contribution for a second agent. [Agent walkthrough](project/AGENT-PROOFS.md) |
 | AssuranceRuntime | Run signed requests against C#, Rust, SQL and local infrastructure adapters. Inspect the receipts and the effects observed at commit. [Adapter guide](project/ADAPTERS.md) |
 
+## Inspect a payment receipt
+
+Download the [standalone payment receipt explorer](https://github.com/TriunaLabs/AssuranceLean/raw/refs/heads/main/examples/payment-receipts/index.html) and open it in a browser. It works offline with the recorded fixtures. In a checkout, open `examples/payment-receipts/index.html` directly.
+
+| Observation | Candidate SQL | Altered charge |
+| --- | --- | --- |
+| Signed request and preparation decision | 17 units, allowed | 17 units, allowed |
+| Staged charge and audit | 17 and 17 | 18 and 17 |
+| Published events | Charge and audit | Zero rows |
+
+Choose **Evidence freshness** to see what happened after an equivalent SQL edit. To inspect your own replay, run the SQL pilot below and choose **Open local result.json**. Select `validation/sql/new-sql-run/result.json` for a paired run or `validation/sql/faulty-sql-run/result.json` for a failed candidate. Your file stays in the browser.
+
+The [maturity roadmap](ROADMAP.md) describes independent reproduction, support for new domains, a staging pilot for render-job completion, and the remaining product integration work.
+
 ## Try proof reuse
 
 Install Lean and Lake 4.35.0 and Python 3.11 or newer. From a PowerShell prompt at the repository root, list the available propositions or run the paired benchmark. Choose a fresh output directory for each validation.

@@ -10,7 +10,7 @@ AssuranceLean is a research preview for proving what a workflow may do and check
 
 ## Inspect a payment receipt
 
-Download the [standalone payment receipt explorer](https://github.com/TriunaLabs/AssuranceLean/raw/refs/heads/main/examples/payment-receipts/index.html) and open it in a browser. It works offline with the recorded fixtures. In a checkout, open `examples/payment-receipts/index.html` directly.
+Open the [payment receipt explorer file](examples/payment-receipts/index.html) on GitHub, choose **Download raw file**, then open the saved HTML in a browser. It works offline with the recorded fixtures. In a checkout, open `examples/payment-receipts/index.html` directly.
 
 | Observation | Candidate SQL | Altered charge |
 | --- | --- | --- |

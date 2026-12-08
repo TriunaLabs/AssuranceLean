@@ -24,6 +24,8 @@ The [local read-only observer](project/ARTIFACT-OBSERVATION.md) now has its own 
 
 ## Applying contracts across products
 
+The language now supports workflow invariants, evidence classifications and typed effect contracts with named proof obligations. A checked circular collector illustrates why a product pilot still needs independent evidence. The [language gap assessment](project/LANGUAGE.md#critical-gaps-and-how-to-test-them) gives acceptance exercises for provenance, real commits, specification adequacy, recovery and composition.
+
 The public examples use synthetic inputs and generic interfaces. A product team can implement its adapter, evidence sources and policies in a separate repository. Each integration needs its own account of how authenticated inputs and real effects correspond to the Lean types.
 
 | User story | Candidate guarantee | What the application must supply |

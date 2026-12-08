@@ -1,0 +1,52 @@
+# Writing and reviewing an assurance declaration
+
+Import `AssuranceLean` in Lean 4.35.0. A declaration names the model, two proof obligations and a conclusion that follows from both. Authors supply separately checked proofs of the obligations. A reader can inspect the statement before either proof exists.
+
+| Command | Author supplies | Obligations | Established claim |
+| --- | --- | --- | --- |
+| `assurance_workflow` | State and request types, initial state, transition and invariant | `Initial`, `Preserves` | `Safe` holds after every finite request history from the initial state. |
+| `assurance_evidence` | Expected and observed projections, a three-way classifier, and independent predicates for a match and a conflict | `MatchRule`, `ConflictRule` | `Complete` characterizes all three verdicts. Indeterminate means neither predicate holds. |
+| `assurance_effects` | Input, output and effect types, precondition, result guarantee, permission per effect, and an implementation | `Guarantee`, `Allowed` | `Certified` proves the existing `Assurance.Implements` contract for this implementation. |
+
+Each form accepts zero or more explicit parameters of the form `(name : TypeExpression)`. Later types can refer to earlier parameters. Each form requires a `host` string describing what the application must establish outside Lean.
+
+## A first review
+
+Open the [refund and export example](../docs/LanguageWalkthrough.lean). At the first `#assurance_explain RefundCap`, all three statements are open. Read the preservation obligation as “given any valid ledger and any next request, the updated ledger still respects this capture.”
+
+```lean
+assurance_discharge RefundCap.Initial proof (by intro captured; exact Nat.zero_le captured)
+assurance_discharge RefundCap.Preserves proof (by
+  intro captured ledger request within
+  exact refund_step_within captured ledger request within)
+assurance_establish RefundCap
+#assurance_explain RefundCap
+```
+
+The final report gives the quantified guarantee, the names and status of its obligations, and the external host premise. The theorem `RefundCap.checked` can be applied to any capture and request list in another Lean proof. The commands require proofs of the exact named obligations and audit transitive axioms against the project’s existing allowlist of `propext`, `Quot.sound` and `Classical.choice`.
+
+For observations, the export example feeds the judge two typed inputs. One supplies the requested file and manifest. The other supplies job completion and the consumer’s observed digest. Missing observations can remain explicit through `Option`. For effects, the [outbound message example](../docs/LLMToolContract.lean) returns an acceptance flag and a list of typed proposals. Its permission proof covers every emitted message, including its tenant, recipient and body.
+
+From a checkout with the pinned toolchain on PATH:
+
+```text
+cd project
+lake build
+lake env lean ../docs/LanguageWalkthrough.lean
+lake env lean ../docs/LLMToolContract.lean
+lake env lean Tests/LanguageControls.lean
+```
+
+The last file checks concrete counterexamples to an unbounded refund transition, an always-matched observer and a draft-only tool that also emits a send. It also checks that establishing a workflow with a missing obligation fails and that a custom axiom cannot discharge that obligation.
+
+## Critical gaps and how to test them
+
+| Priority | Gap | What can go wrong today | Acceptance test for a future extension |
+| --- | --- | --- | --- |
+| First | Evidence provenance, live authority and scope | A collector can supply one value under both source roles. A string describing independent collection, a current policy or a trusted clock imposes no runtime check. | Bind the producer’s expected digest to the job, artifact and policy using authenticated evidence. Obtain the observed digest through the consumer path. Missing independent evidence yields indeterminate. Substituting another tenant’s binding cannot produce a match. |
+| First | Correspondence between a modeled effect and a real commit | A theorem about an emitted list cannot see a second writer, an omitted provider call, or a check followed by an unlocked write. The refund proof assumes a serialized history. | Require an adapter to declare its commit point and observed effects. Under contention or an injected extra write, either the committed history refines the model or the control detects the discrepancy. |
+| Next | Independent specification and meaningful coverage | A classifier and its specification can agree on a circular rule. A false precondition also makes every effect obligation vacuous. | Require independently pinned product claims and positive reachability witnesses. An always-refusing implementation must fail a contract that requires an authorized action to succeed. |
+| Next | Crash recovery, time and progress | The workflow construct proves safety over finite transitions. A workflow can preserve a cap forever while an accepted refund remains pending. An acknowledgement lost after provider settlement leaves the host uncertain. | Model an unknown settlement outcome, durable operation identity and a reconciliation path. Prove safety across retries and state the provider-response or fairness assumption needed for eventual resolution. |
+| Next | Composition across independently authored contracts | Existing library rules support composition, but the new declarations do not derive how one contract’s postcondition enables the next, how effects combine, or which host premises carry forward. The legacy contract surface still uses string traces. | Compose an author and reviewer from separate modules. Reject a handoff that widens rights or drops an evidence requirement and report the outstanding premise by name. |
+
+The [circular collector control](Tests/LanguageControls.lean) demonstrates the first gap directly. Both projections are the identity, and the stated match predicate is self-equality. Lean correctly certifies that specification. An arbitrary observed value of 999 receives a match. A deployment needs authenticated observations and a separately reviewed statement of what matching means. Reproducing this distinction on a staging export is the next product test.

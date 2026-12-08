@@ -1,5 +1,6 @@
 import AssuranceLean.Core
 import AssuranceLean.Syntax
+import AssuranceLean.Language
 import AssuranceLean.Evidence
 import AssuranceLean.Payment
 import AssuranceLean.PaymentWorkflow

@@ -1,4 +1,5 @@
 import AssuranceLean.Guard
+import AssuranceLean.Language
 set_option warningAsError true
 
 namespace LLMToolContract
@@ -44,6 +45,31 @@ theorem authorized_in_history {calls : List (Context × Proposal)} {c : Context 
   intro x e h
   obtain ⟨rfl, allowed⟩ := (emitted_iff x.1 x.2 e).mp h
   exact allowed
+
+def runTool (input : Context × Proposal) : Bool × List Proposal :=
+  let effects := emit input.1 input.2
+  (!effects.isEmpty, effects)
+
+assurance_effects Outbound where
+  input := Context × Proposal
+  output := Bool
+  effect := Proposal
+  requires fun _ => True
+  ensures fun input accepted => accepted = true ↔ Permitted input.1 input.2
+  permits fun input effect => effect = input.2 ∧ Permitted input.1 effect
+  using runTool
+  host := "Authenticate tenant and exact message approval, and mediate every external send."
+
+assurance_discharge Outbound.Guarantee proof (by
+  intro ⟨ctx, p⟩ _
+  change (!(emit ctx p).isEmpty) = true ↔ Permitted ctx p
+  cases p <;> simp [emit, Permitted] <;> split <;> simp_all)
+assurance_discharge Outbound.Allowed proof (by
+  intro ⟨ctx, p⟩ _ e member
+  obtain ⟨rfl, allowed⟩ := (emitted_iff ctx p e).mp member
+  exact ⟨rfl, allowed⟩)
+assurance_establish Outbound
+#assurance_explain Outbound
 
 private def msg : Message := ⟨"tenant-a", "reader@example.org", "Draft reply"⟩
 private def pending : Context := ⟨"tenant-a", none⟩

@@ -15,7 +15,7 @@
 <p>A SQL change adds one unit to a charge. The request is signed, the caller has permission, and the ledger can still balance. What would stop the wrong amount from posting?</p><a class="start" href="#contract">Work through the review ↓</a></div>
 <figure class="receipt"><figcaption>Recorded SQL mutation</figcaption><dl><div><dt>Requested transfer</dt><dd>17 units</dd></div><div><dt>Staged charge</dt><dd class="bad">18 units</dd></div><div><dt>Staged audit</dt><dd>17 units</dd></div><div><dt>Committed events</dt><dd>0 rows</dd></div></dl></figure></div></section>
 <div class="wrap reading"><nav class="contents" aria-label="Lessons"><strong>In this walkthrough</strong><ol>
-<li><a href="#contract">Specify the promise</a></li><li><a href="#lean">Read and run Lean</a></li><li><a href="#boundary">Follow the commit</a></li><li><a href="#refunds">Race two partial refunds</a></li><li><a href="#deployment">Revoke a rollout</a></li><li><a href="#reuse">Reuse a proof</a></li><li><a href="#privacy">Review a dashboard</a></li><li><a href="#cache">Invalidate a decision</a></li><li><a href="#render">Verify a render output</a></li><li><a href="#llm">Constrain an LLM tool call</a></li><li><a href="#citations">Check citations</a></li><li><a href="#spending">Bound spending</a></li><li><a href="#handoffs">Delegate authority</a></li><li><a href="#report-workflow">Run a report workflow</a></li><li><a href="#reviewer-open">Open a delivered report</a></li><li><a href="#adopt">Assess your workflow</a></li></ol></nav>
+<li><a href="#contract">Specify the promise</a></li><li><a href="#lean">Read and run Lean</a></li><li><a href="#boundary">Follow the commit</a></li><li><a href="#refunds">Race two partial refunds</a></li><li><a href="#deployment">Revoke a rollout</a></li><li><a href="#reuse">Reuse a proof</a></li><li><a href="#privacy">Review a dashboard</a></li><li><a href="#cache">Invalidate a decision</a></li><li><a href="#render">Verify a render output</a></li><li><a href="#llm">Constrain an LLM tool call</a></li><li><a href="#citations">Check citations</a></li><li><a href="#spending">Bound spending</a></li><li><a href="#handoffs">Delegate authority</a></li><li><a href="#report-workflow">Run a report workflow</a></li><li><a href="#reviewer-open">Open a delivered report</a></li><li><a href="#language">Write a language declaration</a></li><li><a href="#adopt">Assess your workflow</a></li></ol></nav>
 <div class="lessons"><section class="lesson" id="contract"><h2>Specify what a correct charge means</h2>
 <p>Imagine reviewing a pull request to the payments adapter. A test says the debit and credit sum to zero. Two postings of −18 and +18 satisfy that test. The customer authorized 17. The team needs two distinct properties.</p>
 <dl class="terms"><dt>Balance</dt><dd>The projected debit and credit sum to zero.</dd><dt>Correspondence</dt><dd>The observed batch contains the requested charge followed by its audit, with the requested accounts, amount, tenant, attempt and artifact identity.</dd></dl>
@@ -192,6 +192,21 @@ cd ..
 python -B examples/report-review/validate_open.py validation/reviewer-open</code></pre>
 <p>This check governs the release of content on each open. A reader may retain content it opened earlier. The local host supplies a fixed reviewer identity; a service integration must bind it to an authenticated session and protect the operator’s clock and revocation controls.</p>
 <p class="source"><a href="ReviewerAccessControls.lean">Open the Lean controls</a> · <a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/evidence/reviewer-open.json">Inspect the recorded decisions and model-call counts</a></p></section>
+<section class="lesson" id="language"><h2>Write the rule your product must keep</h2>
+<p>Suppose you own refunds. You know the promise to the customer and already have a function that posts a refund. Connect the two with a workflow declaration. The state is the ledger for one capture, and the transition is the real modeled posting function.</p>
+<pre><code>assurance_workflow RefundCap (captured : Nat) where
+  state := List Reservation
+  request := Request
+  initial := []
+  transition := post captured
+  invariant := fun ledger =&gt; total ledger ≤ captured
+  host := "Serialize the read, decision and posting for one immutable capture."
+
+#assurance_explain RefundCap</code></pre>
+<p>Lean reports two open obligations. The empty ledger must meet the cap, and a single request must preserve it for any valid ledger. Supply both proofs and run <code>assurance_establish RefundCap</code>. In the next explanation the guarantee is marked <code>CHECKED</code>, with a theorem you can use on any finite request list. The host premise remains visible for the engineer reviewing the database adapter.</p>
+<p>Use <code>assurance_evidence</code> for an export whose expected manifest and observed download must agree. Use <code>assurance_effects</code> for an assistant that may draft but needs approval for the exact outbound message. Try changing the permission or removing the manifest and inspect the corresponding obligation.</p>
+<p><strong>Can a checked observer still answer the wrong question?</strong> Yes. One control supplies the same number as both the expected and observed values. It proves agreement for every input, including 999. This is why an export review must ask who supplied each value and whether the product claim itself was independently specified.</p>
+<p class="source"><a href="LanguageWalkthrough.lean">Run the refund and export declarations</a> · <a href="LLMToolContract.lean">Run the typed tool contract</a> · <a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/LANGUAGE.md">Language guide and critical gaps</a></p></section>
 <section class="lesson" id="adopt"><h2>Choose a first workflow</h2>
 <p>Pick a decision where a wrong answer is costly, the rule is stable enough to state precisely, and the effect can be observed independently. Ask the team to fill in four sentences before writing any Lean.</p>
 <ol><li><strong>Guarantee.</strong> After which action must which property hold? Include identity, scope and order when they matter.</li>

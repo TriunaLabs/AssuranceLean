@@ -1,4 +1,4 @@
-import Lean.Data.Json
+import AssuranceLean.Observation
 set_option warningAsError true
 
 namespace AssuranceRuntime.ArtifactObservation
@@ -22,10 +22,6 @@ structure Evidence where
   manifest : Option Binding
   readDigest : Option String
   deriving FromJson, ToJson
-
-inductive Verdict where
-  | matched | mismatch | indeterminate
-  deriving DecidableEq, Repr
 
 def evaluate (e : Evidence) : Verdict :=
   match e.completion, e.manifest, e.readDigest with

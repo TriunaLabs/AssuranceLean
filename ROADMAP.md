@@ -22,7 +22,18 @@ A user waiting for a rendered video wants to know whether the promised output fo
 
 The [local read-only observer](project/ARTIFACT-OBSERVATION.md) now has its own Lean specification, proofs for all three verdicts, and eight controls that exercise real file reads. The operator supplies the trusted expected digest and the consumer-side file. The staging trial still needs independently authenticated manifests, live retrieval, evidence freshness and retry reconciliation. Enforcing publication also requires ownership of the publication boundary and a tested recovery path.
 
-## Other views for repository users
+## Applying contracts across products
+
+The public examples use synthetic inputs and generic interfaces. A product team can implement its adapter, evidence sources and policies in a separate repository. Each integration needs its own account of how authenticated inputs and real effects correspond to the Lean types.
+
+| User story | Candidate guarantee | What the application must supply |
+| --- | --- | --- |
+| An LLM drafts a reply and asks to send it | The modeled gate emits a send only for the current tenant and exact approved message. [Checked example](docs/LLMToolContract.lean) | Authenticated approval and exclusive mediation of the send tool. |
+| A reviewer wants traceable citations in a generated report | Proposed contract: each accepted citation resolves to a document revision and passage in the authorized retrieval set. | A versioned corpus, access decision and passage resolver. Whether the passage supports the claim needs additional evidence. |
+| An agent can spend up to a team budget | Proposed contract: accepted reservations preserve a nonnegative remaining balance across retries. | Trusted prices, atomic reservations keyed by operation, and reconciliation with actual charges. |
+| A workflow hands a task to another agent | Proposed contract: each delegated capability is within the issuer’s own scope and expiry. | Authenticated identities, current grants and a check at every tool boundary. |
+
+## Operational views
 
 - A release operator could follow a prepared rollout through revocation to its final decision and see why an unrelated payment remained authorized. The signed inputs and decisions already come from the [live runtime example](project/runtime/demo_live.py).
 - A Lean developer could select a goal, inspect the proposed rule and missing hypotheses, then export a checked proof or inspect a counterexample. The [agent workflow](project/AGENT-PROOFS.md) supplies the receipts and reusable module.

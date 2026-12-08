@@ -6,6 +6,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [LLM tool permissions](https://triunalabs.github.io/AssuranceLean/#llm) | Prove that a draft can be created for the current tenant and a send requires approval of the exact recipient and body. Try changing the text after approval. [Runnable contract](docs/LLMToolContract.lean) |
 | [Support dashboard privacy](https://triunalabs.github.io/AssuranceLean/#privacy) | Prove that changing a private ticket note preserves the public view. Refute that claim when a debug column exposes the note length. |
 | [Release decision cache](https://triunalabs.github.io/AssuranceLean/#cache) | Prove a label change leaves a cached approval valid when its inputs agree. Check the decision just before and at expiry. |
 | [Render artifact observer](https://triunalabs.github.io/AssuranceLean/#render) | Run the read-only observer against local files and distinguish a confirmed match, a contradiction and insufficient evidence. [Replay all eight controls](project/ARTIFACT-OBSERVATION.md) |

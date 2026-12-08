@@ -55,7 +55,26 @@ def icon_node(directory, key, kind, color, title, lines):
                   height=str(0.85 + 0.22 * len(lines)), imagescale="false", imagepos="tc")
 
 
-def portable_svg(path):
+def elbow_routes(layout):
+    """Anchor connectors at the visible icons, centered in their wider label boxes."""
+    routes = {}
+    workflow_top = max(float(item["bb"].split(",")[3]) for item in layout["objects"] if "bb" in item)
+    for edge in layout["edges"]:
+        source, target = (layout["objects"][edge[end]] for end in ("tail", "head"))
+        sx, sy = map(float, source["pos"].split(","))
+        tx, ty = map(float, target["pos"].split(","))
+        # Leave room for two distinct arrowheads on the certificate icon.
+        offset = (-9 if sx < tx else 9) if target["name"] == "certificate" else 0
+        entry = 0.5 + offset / (72 * float(target["width"]))
+        tx += offset
+        bottom = sy - 36 * float(source["height"])
+        top = ty + 36 * float(target["height"])
+        bend = (bottom + workflow_top) / 2 if source["name"] == "certificate" else (bottom + top) / 2
+        routes[source["name"], target["name"]] = (sx, bottom, tx, top, bend, entry)
+    return routes
+
+
+def portable_svg(path, routes):
     ET.register_namespace("", SVG)
     ET.register_namespace("xlink", XLINK)
     tree = ET.parse(path)
@@ -65,10 +84,19 @@ def portable_svg(path):
         attr = f"{{{XLINK}}}href"
         encoded = b64encode(Path(image.attrib[attr]).read_bytes()).decode("ascii")
         image.set(attr, "data:image/svg+xml;base64," + encoded)
+    for group in tree.findall(f".//{{{SVG}}}g[@class='edge']"):
+        title = group.find(f"{{{SVG}}}title").text
+        source, target = (end.rsplit(":", 1)[0] for end in title.split("->"))
+        sx, bottom, tx, top, bend, _ = routes[source, target]
+        tip = -top - 1
+        path_data = f"M{sx:.2f},{-bottom + 2:.2f} V{-bend:.2f} H{tx:.2f} V{tip - 6:.2f}"
+        group.find(f"{{{SVG}}}path").set("d", path_data)
+        points = f"{tx - 3:.2f},{tip - 7:.2f} {tx:.2f},{tip:.2f} {tx + 3:.2f},{tip - 7:.2f}"
+        group.find(f"{{{SVG}}}polygon").set("points", points)
     return ET.tostring(tree.getroot(), encoding="utf-8", xml_declaration=True)
 
 
-def drawio(layout):
+def drawio(layout, routes):
     """Use Graphviz positions for native editable vertices, groups and attached connectors."""
     file = ET.Element("mxfile", host="app.diagrams.net")
     page = ET.SubElement(file, "diagram", name="Calibration review", id="calibration")
@@ -85,7 +113,7 @@ def drawio(layout):
             x, y, w, h = left, top - upper, right - left, upper - bottom
             parent = "1"
             label = item["label"]
-            style = ("rounded=1;verticalAlign=top;align=left;spacing=6;fontStyle=1;"
+            style = ("rounded=1;verticalAlign=top;align=center;spacing=6;fontStyle=1;"
                      f"fillColor={item['bgcolor']};strokeColor={item['pencolor']};")
             for child in item["nodes"]:
                 parents[child] = (key, x, y)
@@ -105,10 +133,18 @@ def drawio(layout):
         ET.SubElement(cell, "mxGeometry", x=f"{x:.2f}", y=f"{y:.2f}", width=f"{w:.2f}",
                       height=f"{h:.2f}", attrib={"as": "geometry"})
     for edge in layout["edges"]:
+        key = tuple(layout["objects"][edge[end]]["name"] for end in ("tail", "head"))
+        sx, _, tx, _, bend, entry = routes[key]
         cell = ET.SubElement(root, "mxCell", id=f"e{edge['_gvid']}", parent="1", edge="1",
                              source=str(edge["tail"] + 2), target=str(edge["head"] + 2),
-                             style=f"endArrow=block;strokeWidth=2;strokeColor={edge['color']};")
-        ET.SubElement(cell, "mxGeometry", relative="1", attrib={"as": "geometry"})
+                             style="edgeStyle=segmentEdgeStyle;rounded=0;exitX=0.5;exitY=1;"
+                                   f"entryX={entry:.6f};entryY=0;endArrow=block;strokeWidth=2;"
+                                   f"strokeColor={edge['color']};")
+        geometry = ET.SubElement(cell, "mxGeometry", relative="1", attrib={"as": "geometry"})
+        if sx != tx:
+            points = ET.SubElement(geometry, "Array", attrib={"as": "points"})
+            for x in (sx, tx):
+                ET.SubElement(points, "mxPoint", x=f"{x:.2f}", y=f"{top - bend:.2f}")
     ET.indent(file)
     return ET.tostring(file, encoding="utf-8", xml_declaration=True)
 
@@ -133,7 +169,7 @@ def render(ledger, output):
         stem = directory / "calibration-impact"
         with Diagram("Calibration review", filename=str(stem), direction="TB", show=False,
                      outformat="svg", graph_attr={"label": "", "pad": "0.15", "nodesep": "0.20",
-                                                  "ranksep": "0.32", "splines": "polyline"},
+                                                  "ranksep": "0.85", "splines": "ortho"},
                      node_attr={"fontname": "Arial", "fontsize": "13"},
                      edge_attr={"penwidth": "1.6", "arrowsize": "0.70",
                                 "tailport": "s", "headport": "n"}) as graph:
@@ -148,7 +184,7 @@ def render(ledger, output):
 
             for workflow, label in WORKFLOWS.items():
                 with Cluster(label, graph_attr={"bgcolor": "#f0f6f5", "pencolor": "#aac6c3", "margin": "14",
-                                                "labeljust": "l" if workflow == "machineRelease" else "r",
+                                                "labeljust": "c",
                                                 "fontname": "Arial", "fontsize": "16", "fontcolor": INK}):
                     for decision in sorted(decisions, key=lambda d: d["original"]["receipt"]["sequence"]):
                         if decision["workflow"] != workflow:
@@ -166,8 +202,9 @@ def render(ledger, output):
                         certificate >> Edge(color=TEAL) >> reading
                         reading >> Edge(color=color) >> result
             layout = json.loads(graph.dot.pipe(format="json0", quiet=True))
-        editable = drawio(layout)
-        output.write_bytes(portable_svg(stem.with_suffix(".svg")))
+        routes = elbow_routes(layout)
+        editable = drawio(layout, routes)
+        output.write_bytes(portable_svg(stem.with_suffix(".svg"), routes))
         output.with_suffix(".drawio").write_bytes(editable)
 
 

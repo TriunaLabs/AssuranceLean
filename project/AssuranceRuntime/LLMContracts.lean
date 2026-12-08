@@ -123,7 +123,7 @@ structure Grant where
   actions : List Action
   start : Nat
   expiry : Nat
-  deriving Repr
+  deriving Repr, DecidableEq
 
 def Within (child parent : Grant) : Prop :=
   child.tenant = parent.tenant ∧ child.resource = parent.resource ∧

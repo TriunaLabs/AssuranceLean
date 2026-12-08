@@ -29,6 +29,7 @@ def main():
         ("refunds", python + ["../examples/partial-refunds/validate.py"]),
         ("exports", python + ["runtime/test_signed_export.py"]),
         ("premises", python + ["runtime/demo_premises.py", str(output / "premises")]),
+        ("composition", python + ["../examples/contract-composition/validate.py"]),
         ("history", python + ["runtime/demo_case_history.py", str(output / "history")]),
     ]
     results = {}

@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "assuranceLean",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../../project",
+   "copy": false,
+   "configFile": "lakefile.lean"}],
+ "name": "reportReader",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

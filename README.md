@@ -10,6 +10,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Compose two report contracts](https://triunalabs.github.io/AssuranceLean/#composition) | Trace an omitted premise or excessive grant to the package that refuses the handoff. [Combined proof and replay](examples/contract-composition/README.md) |
 | [Review external premises](https://triunalabs.github.io/AssuranceLean/#premises) | Remove the refund writer’s signed evidence or expire the export observer’s evidence. See exactly which guarantee needs review. [Reproduction steps](project/EXTERNAL-PREMISES.md) |
 | [Trace a calibration correction](https://triunalabs.github.io/AssuranceLean/#case-history) | Find which machine releases and batch acceptances used a corrected certificate. Compare the evidence available at acceptance with what a reviewer knows today. [Reproduce the queries](project/CASE-HISTORY.md) |
 | [Verify a signed export](project/SIGNED-EXPORTS.md) | Compare the producer’s scoped, signed digest with bytes retrieved through the consumer path. Replay missing, altered and wrong-job evidence with a compiled Lean gate. |

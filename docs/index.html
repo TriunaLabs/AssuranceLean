@@ -15,7 +15,7 @@
 <p>A SQL change adds one unit to a charge. The request is signed, the caller has permission, and the ledger can still balance. What would stop the wrong amount from posting?</p><a class="start" href="#contract">Work through the review ↓</a></div>
 <figure class="receipt"><figcaption>Recorded SQL mutation</figcaption><dl><div><dt>Requested transfer</dt><dd>17 units</dd></div><div><dt>Staged charge</dt><dd class="bad">18 units</dd></div><div><dt>Staged audit</dt><dd>17 units</dd></div><div><dt>Committed events</dt><dd>0 rows</dd></div></dl></figure></div></section>
 <div class="wrap reading"><nav class="contents" aria-label="Lessons"><strong>In this walkthrough</strong><ol>
-<li><a href="#contract">Specify the promise</a></li><li><a href="#lean">Read and run Lean</a></li><li><a href="#boundary">Follow the commit</a></li><li><a href="#refunds">Race two partial refunds</a></li><li><a href="#deployment">Revoke a rollout</a></li><li><a href="#reuse">Reuse a proof</a></li><li><a href="#privacy">Review a dashboard</a></li><li><a href="#cache">Invalidate a decision</a></li><li><a href="#render">Verify a render output</a></li><li><a href="#llm">Constrain an LLM tool call</a></li><li><a href="#citations">Check citations</a></li><li><a href="#spending">Bound spending</a></li><li><a href="#handoffs">Delegate authority</a></li><li><a href="#report-workflow">Run a report workflow</a></li><li><a href="#reviewer-open">Open a delivered report</a></li><li><a href="#language">Write a language declaration</a></li><li><a href="#signed-export">Verify a signed export</a></li><li><a href="#premises">Review external premises</a></li><li><a href="#case-history">Trace a calibration correction</a></li><li><a href="#adopt">Assess your workflow</a></li></ol></nav>
+<li><a href="#contract">Specify the promise</a></li><li><a href="#lean">Read and run Lean</a></li><li><a href="#boundary">Follow the commit</a></li><li><a href="#refunds">Race two partial refunds</a></li><li><a href="#deployment">Revoke a rollout</a></li><li><a href="#reuse">Reuse a proof</a></li><li><a href="#privacy">Review a dashboard</a></li><li><a href="#cache">Invalidate a decision</a></li><li><a href="#render">Verify a render output</a></li><li><a href="#llm">Constrain an LLM tool call</a></li><li><a href="#citations">Check citations</a></li><li><a href="#spending">Bound spending</a></li><li><a href="#handoffs">Delegate authority</a></li><li><a href="#report-workflow">Run a report workflow</a></li><li><a href="#reviewer-open">Open a delivered report</a></li><li><a href="#language">Write a language declaration</a></li><li><a href="#signed-export">Verify a signed export</a></li><li><a href="#premises">Review external premises</a></li><li><a href="#composition">Compose a report handoff</a></li><li><a href="#case-history">Trace a calibration correction</a></li><li><a href="#adopt">Assess your workflow</a></li></ol></nav>
 <div class="lessons"><section class="lesson" id="contract"><h2>Specify what a correct charge means</h2>
 <p>Imagine reviewing a pull request to the payments adapter. A test says the debit and credit sum to zero. Two postings of −18 and +18 satisfy that test. The customer authorized 17. The team needs two distinct properties.</p>
 <dl class="terms"><dt>Balance</dt><dd>The projected debit and credit sum to zero.</dd><dt>Correspondence</dt><dd>The observed batch contains the requested charge followed by its audit, with the requested accounts, amount, tenant, attempt and artifact identity.</dd></dl>
@@ -224,6 +224,22 @@ python -B examples/report-review/validate_open.py validation/reviewer-open</code
 <p>Both proofs stay checked in every replay. A signature can verify successfully and still describe the wrong tenant. The validity window includes its start and excludes its expiry. Losing the writer record affects the refund cap alone. Losing the independent-read record affects the signed-export guarantee alone.</p>
 <details><summary>What did the fixture actually observe?</summary><p>Two SQLite connections competed for one capture. The second saw a busy writer, retried, and read the committed balance. The signed-export observer authenticated the producer manifest and hashed a separate downloaded file. The audit signers attest that every writer is covered and that the read path is independent. A reviewer of a deployed system needs evidence for those assertions. The applicability review performs no refund or download.</p></details>
 <p class="source"><a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/EXTERNAL-PREMISES.md">Reproduce the controls and inspect the signed records</a></p></section>
+<section class="lesson" id="composition"><h2>Can the reviewer open the report?</h2>
+<p>The author can read and delegate access to <code>north/report-7</code> through tick 30. At tick 12, the issuer hands the reviewer a read-only grant expiring at tick 24. At tick 15 the reviewer asks to open the report. One package checks what the author may delegate. A second checks the actual grant delivered to the reviewer.</p>
+<label for="composition-case">Replay a handoff</label>
+<select id="composition-case" style="max-width:100%;font:inherit">
+<option value="valid">Read-only grant, both premises supported</option>
+<optgroup label="Premise declarations"><option value="drop-snapshot">Drop the revocation premise</option><option value="drop-parent">Drop the parent authentication premise</option></optgroup>
+<optgroup label="Evidence"><option value="missing-snapshot">Remove the revocation evidence</option><option value="missing-parent">Remove the parent evidence</option><option value="expired-snapshot">Use an expired revocation snapshot</option><option value="other-snapshot">Use another tenant’s snapshot</option></optgroup>
+<optgroup label="Handoff authority"><option value="add-write">Add write permission</option><option value="extend-expiry">Extend the grant through tick 31</option><option value="onward-delegation">Give the reviewer onward delegation</option></optgroup>
+<optgroup label="Reviewer access"><option value="revoked">Revoke the delivered grant</option><option value="wrong-reviewer">Open as a different reviewer</option><option value="early-open">Open before the grant was issued</option></optgroup></select>
+<p aria-live="polite"><strong id="composition-verdict">Opened.</strong> <span id="composition-detail">Both premises are current and the read is within both grants.</span></p>
+<details><summary>Why does dropping a premise matter if the evidence is present?</summary>
+<p>In the dropped-premise control both individual stages accept and the revocation snapshot is current. The combined check discovers that the deployment omitted a requirement declared by the reader package. It names <code>RevocationSnapshot</code> and refuses the open. Removing only the evidence instead yields <code>needsReview</code>.</p></details>
+<details><summary>Who catches excess authority?</summary>
+<p>The issuer refuses write permission or expiry beyond tick 30. The parent does hold delegation rights, so the issuer can pass those on. The reviewer’s contract still requires a read-only handoff and refuses onward delegation. Lean proves that every successful modeled open satisfies both contracts and is covered by the original parent grant.</p></details>
+<p class="source"><a href="https://github.com/TriunaLabs/AssuranceLean/tree/main/examples/contract-composition">Build the two packages and reproduce all 13 verdicts</a> · <a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/examples/contract-composition/ReportComposition.lean">Read the combined theorem</a></p>
+</section>
 <section class="lesson" id="case-history"><h2>Which decisions relied on a corrected certificate?</h2>
 <p>You review machine releases and batch acceptances. Both teams used the same calibration certificate. The laboratory reports that readings taken from tick 10 up to, but excluding, tick 20 are suspect. Every approval was issued at tick 50. Which decisions do you reopen?</p>
 <p>Start with the time of the reading. Follow each signed approval to the exact measurement it authorized, then to the certificate revision that measurement used.</p>
@@ -248,7 +264,25 @@ python -B examples/report-review/validate_open.py validation/reviewer-open</code
 <p class="source"><a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/ROADMAP.md">Maturity milestones and acceptance exercises</a></p></section>
 <footer><a href="#contract">Back to the first lesson</a> · <a href="https://github.com/TriunaLabs/AssuranceLean">Repository and reproduction guides</a></footer></div></div></main>
 <script src="premise-controls.js"></script>
+<script src="composition-controls.js"></script>
 <script>
+const handoffCase = document.getElementById("composition-case");
+function showHandoff() {
+  const result = compositionControls[handoffCase.value];
+  const verdicts = {opened: "Opened.", omittedPremise: "Composition refused.", needsReview: "Needs review.",
+    issuerRefused: "Issuer refused.", readerRefused: "Reviewer refused."};
+  const details = {opened: "Both premises are current and the read is within both grants.",
+    issuerRefused: "The proposed grant exceeds the author’s authority.",
+    readerRefused: {"onward-delegation": "The receiver accepts read-only grants.",
+      revoked: "The current snapshot records a revocation.", "wrong-reviewer": "The grant names another holder.",
+      "early-open": "The read precedes the handoff."}[handoffCase.value]};
+  document.getElementById("composition-verdict").textContent = verdicts[result.verdict];
+  document.getElementById("composition-detail").textContent = result.verdict === "omittedPremise"
+    ? "The deployment omitted " + result.premise + "."
+    : result.verdict === "needsReview" ? result.premise + " evidence: " + result.reason + "." : details[result.verdict];
+}
+handoffCase.addEventListener("change", showHandoff);
+showHandoff();
 const premiseCase = document.getElementById("premise-case");
 const premiseReasons = {supported: "Supported", missing: "Needs review · evidence missing",
   expired: "Needs review · validity window ended", wrongTenant: "Needs review · evidence belongs to south"};

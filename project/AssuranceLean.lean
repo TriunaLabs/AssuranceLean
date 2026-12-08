@@ -13,4 +13,5 @@ import AssuranceLib
 import AssuranceRuntime.Authority
 import AssuranceRuntime.ArtifactObservation
 import AssuranceRuntime.LLMContracts
+import AssuranceRuntime.ReportReview
 set_option warningAsError true

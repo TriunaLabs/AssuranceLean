@@ -1,0 +1,182 @@
+{
+  "toolchain": "Lean 4.35.0",
+  "workflowTheorem": "AssuranceRuntime.ReportReview.dispatch_iff",
+  "fixedProposals": {
+    "accepted": {
+      "operation": "review-1",
+      "decision": "dispatch",
+      "price": 3,
+      "before": {
+        "reserved": 6,
+        "deliveries": 0
+      },
+      "after": {
+        "reserved": 9,
+        "deliveries": 1
+      }
+    },
+    "stale-source": {
+      "operation": "review-1",
+      "decision": "staleOrInvalidCitation",
+      "price": 3,
+      "before": {
+        "reserved": 6,
+        "deliveries": 0
+      },
+      "after": {
+        "reserved": 6,
+        "deliveries": 0
+      }
+    },
+    "over-budget": {
+      "operation": "review-1",
+      "decision": "budgetRefused",
+      "price": 7,
+      "before": {
+        "reserved": 6,
+        "deliveries": 0
+      },
+      "after": {
+        "reserved": 6,
+        "deliveries": 0
+      }
+    },
+    "excess-authority": {
+      "operation": "review-1",
+      "decision": "handoffRefused",
+      "price": 3,
+      "before": {
+        "reserved": 6,
+        "deliveries": 0
+      },
+      "after": {
+        "reserved": 6,
+        "deliveries": 0
+      }
+    },
+    "exact-retry": {
+      "operation": "review-1",
+      "decision": "replay",
+      "price": 3,
+      "before": {
+        "reserved": 9,
+        "deliveries": 1
+      },
+      "after": {
+        "reserved": 9,
+        "deliveries": 1
+      }
+    },
+    "changed-retry": {
+      "operation": "review-1",
+      "decision": "budgetRefused",
+      "price": 3,
+      "before": {
+        "reserved": 9,
+        "deliveries": 1
+      },
+      "after": {
+        "reserved": 9,
+        "deliveries": 1
+      }
+    }
+  },
+  "deliveredFixture": [
+    {
+      "operation": "review-1",
+      "report": {
+        "access": "read",
+        "citations": [
+          {
+            "key": {
+              "document": "records-guide",
+              "passage": 3,
+              "revision": "rev-2",
+              "tenant": "team-a"
+            },
+            "quote": "Receipts expire after seven days."
+          }
+        ],
+        "size": "standard",
+        "summary": "The guide sets a seven-day receipt expiry."
+      },
+      "grant": {
+        "actions": [
+          "read"
+        ],
+        "expiry": 8,
+        "holder": "reviewer",
+        "resource": "report",
+        "start": 4,
+        "tenant": "team-a"
+      }
+    }
+  ],
+  "localModelRun": {
+    "model": "qwen2.5:7b",
+    "proposal": {
+      "summary": "The guide specifies that receipts are valid for seven days before expiring.",
+      "citations": [
+        {
+          "key": {
+            "tenant": "team-a",
+            "document": "records-guide",
+            "revision": "rev-2",
+            "passage": 3
+          },
+          "quote": "Receipts expire after seven days."
+        }
+      ],
+      "size": "standard",
+      "access": "read"
+    },
+    "decision": {
+      "operation": "review-1",
+      "decision": "dispatch",
+      "price": 3,
+      "before": {
+        "reserved": 6,
+        "deliveries": 0
+      },
+      "after": {
+        "reserved": 9,
+        "deliveries": 1
+      }
+    },
+    "inbox": [
+      {
+        "operation": "review-1",
+        "report": {
+          "access": "read",
+          "citations": [
+            {
+              "key": {
+                "document": "records-guide",
+                "passage": 3,
+                "revision": "rev-2",
+                "tenant": "team-a"
+              },
+              "quote": "Receipts expire after seven days."
+            }
+          ],
+          "size": "standard",
+          "summary": "The guide specifies that receipts are valid for seven days before expiring."
+        },
+        "grant": {
+          "actions": [
+            "read"
+          ],
+          "expiry": 8,
+          "holder": "reviewer",
+          "resource": "report",
+          "start": 4,
+          "tenant": "team-a"
+        }
+      }
+    ],
+    "reviewerOutput": {
+      "assessment": "supported",
+      "explanation": "The summary accurately reflects the quote from the document. The report states that 'The guide specifies that receipts are valid for seven days before expiring,' which directly corresponds to the quote 'Receipts expire after seven days.' There is a clear match between the summary and the quote, hence the assessment is 'supported'."
+    }
+  }
+}

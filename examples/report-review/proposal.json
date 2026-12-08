@@ -1,0 +1,11 @@
+{
+  "summary": "The guide sets a seven-day receipt expiry.",
+  "citations": [
+    {
+      "key": {"tenant": "team-a", "document": "records-guide", "revision": "rev-2", "passage": 3},
+      "quote": "Receipts expire after seven days."
+    }
+  ],
+  "size": "standard",
+  "access": "read"
+}

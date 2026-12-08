@@ -41,6 +41,8 @@ The last file checks concrete counterexamples to an unbounded refund transition,
 
 ## Critical gaps and how to test them
 
+The [signed export observer](SIGNED-EXPORTS.md) implements one provenance boundary. A host authenticates a producer manifest under a tenant- and policy-scoped key and hashes a separate consumer read. Lean checks the exact subject and digest. Source independence in arbitrary adapters, key revocation and repeated finalization still require explicit contracts.
+
 | Priority | Gap | What can go wrong today | Acceptance test for a future extension |
 | --- | --- | --- | --- |
 | First | Evidence provenance, live authority and scope | A collector can supply one value under both source roles. A string describing independent collection, a current policy or a trusted clock imposes no runtime check. | Bind the producer’s expected digest to the job, artifact and policy using authenticated evidence. Obtain the observed digest through the consumer path. Missing independent evidence yields indeterminate. Substituting another tenant’s binding cannot produce a match. |

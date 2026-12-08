@@ -22,3 +22,6 @@ lean_exe adapter_check where
 
 lean_exe refund_gate where
   root := `RefundGate
+
+lean_exe observe_signed_export where
+  root := `ObserveSignedExport

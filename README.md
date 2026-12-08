@@ -1,6 +1,20 @@
 # AssuranceLean
 
-AssuranceLean is a research preview for proving what a workflow may do and checking whether that proof applies when the workflow runs. A payment illustrates the distinction. Lean specifies a charge and a matching audit. The runtime authenticates the request, reads the rows the SQL adapter actually staged, and checks both amounts before committing the transaction.
+**Would you approve a payment change if the ledger balanced and CI passed?** A debit of 18 and a credit of 18 balance perfectly. If the customer requested 17, the system still charged the wrong amount. This repo shows how to state the stronger rule in Lean, check its proof, and compare the rows an adapter actually wrote with the authorized request before committing them.
+
+**[Start the HTML walkthrough: review a payment change with Lean](https://triunalabs.github.io/AssuranceLean/)**. Follow the design decision, predict the checker’s result, then change one line and make a proof fail. Continue with deployment revocation, tenant isolation, retry recovery and a proposed render-job pilot. Reading requires only a browser. The [companion Lean file](docs/Walkthrough.lean) runs against the project with Lean 4.35.0. For offline reading, open `docs/index.html` in a checkout.
+
+### What an architecture review should establish
+
+| Review question | Evidence in this project |
+| --- | --- |
+| Does the interpreter implement the stated payment policy for every modeled input? | Lean checks a theorem connecting successful execution to the independent acceptance predicate for arbitrary requests, programs, capabilities and receipts. [Typed interpreter and proof](project/AssuranceLean/PaymentWorkflow.lean) |
+| Can an authorized implementation still do the wrong thing? | The SQL negative control has valid authority. Its staged charge is wrong, the checker rejects it, and the published store has zero events for that attempt. [Reproduction and independent query](sql-property-pilot/README.md) |
+| What connects the theorem to the deployed effect? | The bridge decodes actual writes, the runtime checks authority at the effect boundary, and the local store commits atomically. Applying the theorem depends on faithful observation, protected state and exclusive mediation. [Correspondence and assumptions](project/ADAPTERS.md) |
+
+**Status: validated proof of concept.** The four adapters exercise two local applications. An external payment rail or cloud provider would need its own effect mapping, independent observations and recovery controls. The next adoption milestone is an outside engineer reproducing the result. [Maturity roadmap](ROADMAP.md)
+
+### Where the pieces fit
 
 | Component | What you can try |
 | --- | --- |

@@ -19,3 +19,6 @@ lean_exe assurance_gate where
 @[default_target]
 lean_exe adapter_check where
   root := `AdapterCheck
+
+lean_exe refund_gate where
+  root := `RefundGate

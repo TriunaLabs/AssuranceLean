@@ -1,4 +1,16 @@
 const views = {
+  refunds: {
+    root: 'refund_cap_from_capture',
+    claim: 'Start with one capture and an empty refund ledger. After any finite sequence of requests, the sum of posted refunds is at most the captured amount.',
+    boundary: 'Scope the ledger and request IDs to the same immutable capture. For each request, read the committed rows, decide and post under one writer transaction.',
+    walkthrough: '#refunds'
+  },
+  'refund-race': {
+    root: 'competing_refund_cannot_book',
+    claim: 'If one refund books and the two amounts together would exceed the cap, the next refund cannot book against the updated ledger. The roles of the two requests are interchangeable.',
+    boundary: 'Serialize the two decisions against the current balance. Each payment rail would also need durable idempotency keys and settlement reconciliation.',
+    walkthrough: '#refunds'
+  },
   dispatch: {
     root: 'dispatch_iff',
     claim: 'A fresh dispatch requires supported citations, a new reservation within budget, and an active child grant within its parent. Together those conditions are sufficient for the modeled evaluator to dispatch.',
@@ -38,6 +50,11 @@ const views = {
 };
 
 const labels = {
+  refund_cap_from_capture: 'Total refunds never exceed the original capture',
+  refund_history_within: 'A finite request history preserves the cap',
+  refund_step_within: 'One refund preserves the cap',
+  refund_book_iff: 'Book only a positive, fresh refund that fits',
+  competing_refund_cannot_book: 'An over-cap pair cannot both book',
   dispatch_iff: 'Dispatch exactly when all three contracts hold',
   accept_iff: 'Check the acceptance conditions',
   book_iff: 'Book a fresh operation within the remaining limit',
@@ -54,6 +71,7 @@ const labels = {
   accepted_guard: 'A local guard on each emission also holds across calls'
 };
 const sourceFiles = {
+  'AssuranceRuntime.Refunds': 'AssuranceRuntime/Refunds',
   'AssuranceRuntime.ReportReview': 'AssuranceRuntime/ReportReview',
   'AssuranceRuntime.LLMContracts': 'AssuranceRuntime/LLMContracts',
   'AssuranceRuntime.ArtifactObservation': 'AssuranceRuntime/ArtifactObservation',

@@ -159,6 +159,61 @@ const proofData = {
       "name": "AssuranceLib.accepted_guard",
       "type": "∀ {C : Type u_1} {E : Type u_2} {emit : C → List E} {guard : C → E → Prop},\n  (∀ (c : C) (e : E), e ∈ emit c → guard c e) →\n    ∀ {contexts : List C} {c : C} {e : E}, (c, e) ∈ AssuranceLib.acceptedEffects emit contexts → guard c e",
       "uses": []
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "name": "AssuranceRuntime.Refunds.refund_cap_from_capture",
+      "type": "∀ (captured : Nat) (requests : List Refunds.Request),\n  Spending.total (List.foldl (Refunds.post captured) [] requests) ≤ captured",
+      "uses": [
+        "AssuranceRuntime.Refunds.refund_history_within"
+      ]
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "name": "AssuranceRuntime.Refunds.refund_history_within",
+      "type": "∀ (captured : Nat) (requests : List Refunds.Request) (ledger : List Spending.Reservation),\n  Spending.total ledger ≤ captured → Spending.total (List.foldl (Refunds.post captured) ledger requests) ≤ captured",
+      "uses": [
+        "AssuranceRuntime.Refunds.refund_step_within"
+      ]
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "name": "AssuranceRuntime.Refunds.refund_step_within",
+      "type": "∀ (captured : Nat) (ledger : List Spending.Reservation) (r : Refunds.Request),\n  Spending.total ledger ≤ captured → Spending.total (Refunds.post captured ledger r) ≤ captured",
+      "uses": [
+        "AssuranceRuntime.Refunds.refund_book_iff"
+      ]
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "name": "AssuranceRuntime.Refunds.refund_book_iff",
+      "type": "∀ (captured : Nat) (ledger : List Spending.Reservation) (r : Refunds.Request),\n  Refunds.decideRefund captured ledger r = Spending.Decision.book ↔\n    r.units ≠ 0 ∧\n      (∀ (old : Spending.Reservation), old ∈ ledger → old.operation ≠ r.id) ∧ r.units + Spending.total ledger ≤ captured",
+      "uses": [
+        "AssuranceRuntime.LLMContracts.Spending.book_iff"
+      ]
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "name": "AssuranceRuntime.Refunds.competing_refund_cannot_book",
+      "type": "∀ (captured : Nat) (ledger : List Spending.Reservation) (first next : Refunds.Request),\n  Refunds.decideRefund captured ledger first = Spending.Decision.book →\n    captured < Spending.total ledger + first.units + next.units →\n      Refunds.decideRefund captured (Refunds.post captured ledger first) next ≠ Spending.Decision.book",
+      "uses": [
+        "AssuranceRuntime.Refunds.refund_book_iff"
+      ]
     }
   ]
 };

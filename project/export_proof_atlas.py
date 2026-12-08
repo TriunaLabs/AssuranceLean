@@ -13,7 +13,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail if the published data differs")
     args = parser.parse_args()
     subprocess.run(["lake", "build", "AssuranceLean.PaymentGuard", "AssuranceLean.Deployment",
-                    "AssuranceRuntime.ReportReview", "AssuranceRuntime.ArtifactObservation"],
+                    "AssuranceRuntime.ReportReview", "AssuranceRuntime.ArtifactObservation",
+                    "AssuranceRuntime.Refunds"],
                    cwd=PROJECT, check=True)
     result = subprocess.check_output(["lake", "env", "lean", "Tests/ProofAtlas.lean"],
                                      cwd=PROJECT, encoding="utf-8")

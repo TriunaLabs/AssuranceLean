@@ -1,0 +1,12 @@
+.refund-replay{margin:1.4rem 0;padding:clamp(.85rem,3vw,1.4rem);border:1px solid var(--line);border-radius:.35rem;background:var(--pale)}
+.refund-replay figcaption{font:1.5rem Georgia,serif;margin-bottom:.85rem}
+.refund-replay label{font-weight:650;display:block;margin-bottom:.25rem}
+.refund-replay select{max-width:100%;font:inherit;color:var(--navy);background:white;border:1px solid #637c84;border-radius:.25rem;padding:.45rem}
+.refund-key{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.83rem;margin:.9rem 0;color:var(--sub)}
+.refund-key span:before{content:"";display:inline-block;vertical-align:baseline;width:.68rem;height:.68rem;border:1px solid #516670;margin-right:.3rem}
+.refund-prior,.refund-key span:first-child:before{background:#587081}.refund-new,.refund-key span:nth-child(2):before{background:#c58225}
+.refund-bar,.refund-key span:last-child:before{background:repeating-linear-gradient(135deg,#fff 0 4px,#dbe4e2 4px 6px)}
+.refund-bar{display:flex;height:.85rem;border:1px solid #718690;border-radius:.2rem;overflow:hidden}
+.refund-step{margin:.85rem 0}.refund-step strong,.refund-step small{display:block}
+.refund-step small{color:var(--sub);font-variant-numeric:tabular-nums;margin:.2rem 0}
+.refund-final{padding-top:.7rem;border-top:1px solid var(--line);overflow-wrap:anywhere}

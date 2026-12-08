@@ -1,6 +1,7 @@
 import AssuranceLean.PaymentGuard
 import AssuranceLean.Deployment
 import AssuranceRuntime.ReportReview
+import AssuranceRuntime.Refunds
 import AssuranceRuntime.ArtifactObservation
 import Lean.Util.CollectAxioms
 import Lean.Util.FoldConsts
@@ -21,7 +22,9 @@ run_cmd
       ``ArtifactObservation.mismatch_iff,
       ``Assurance.Payment.Workflow.payment_guard,
       ``Assurance.Deployment.request_guard, ``Assurance.Deployment.accept_iff,
-      ``AssuranceLib.accepted_guard]
+      ``AssuranceLib.accepted_guard, ``Refunds.refund_cap_from_capture,
+      ``Refunds.refund_history_within, ``Refunds.refund_step_within, ``Refunds.refund_book_iff,
+      ``Refunds.competing_refund_cannot_book]
     let mut rows := #[]
     for name in selected do
       let .thmInfo thm ← getConstInfo name | throwError "{name} must be a theorem"

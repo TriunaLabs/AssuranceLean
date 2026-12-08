@@ -12,4 +12,5 @@ import AssuranceLean.Journal
 import AssuranceLib
 import AssuranceRuntime.Authority
 import AssuranceRuntime.ArtifactObservation
+import AssuranceRuntime.LLMContracts
 set_option warningAsError true

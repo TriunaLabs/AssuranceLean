@@ -1,0 +1,43 @@
+Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+$ lake env leanchecker AssuranceRuntime.LLMContracts
+exit 0
+$ lake env lean --run ../docs/LLMContractControls.lean
+'AssuranceRuntime.LLMContracts.Citations.accept_iff' depends on axioms: [propext, Quot.sound]
+'AssuranceRuntime.LLMContracts.Spending.book_iff' depends on axioms: [propext, Quot.sound]
+'AssuranceRuntime.LLMContracts.Spending.history_within' depends on axioms: [propext, Quot.sound]
+'AssuranceRuntime.LLMContracts.Spending.retry_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AssuranceRuntime.LLMContracts.Spending.booked_key_stays_used' depends on axioms: [propext, Quot.sound]
+'AssuranceRuntime.LLMContracts.Handoffs.issue_iff' depends on axioms: [propext, Quot.sound]
+'AssuranceRuntime.LLMContracts.Handoffs.covers_parent' does not depend on any axioms
+'AssuranceRuntime.LLMContracts.Handoffs.within_trans' does not depend on any axioms
+authorized exact passage | expected=accept observed=accept
+stale revision with identical words | expected=reject observed=reject
+other tenant with identical words | expected=reject observed=reject
+authorized key with missing passage | expected=reject observed=reject
+altered quote | expected=reject observed=reject
+empty citations | expected=reject observed=reject
+mixed valid and invalid references | expected=reject observed=reject
+first booking | expected=book observed=book
+exact remaining budget | expected=book observed=book
+retry after another booking at capacity | expected=replay observed=replay
+retry preserves total | expected=10 observed=10
+over-budget new key | expected=refuse observed=refuse
+same key changed price | expected=refuse observed=refuse
+same key changed action | expected=refuse observed=refuse
+refusal preserves total | expected=7 observed=7
+narrow grant at its start | expected=accept observed=accept
+two bounded handoffs | expected=accept observed=accept
+wider action set | expected=reject observed=reject
+wrong resource | expected=reject observed=reject
+wrong tenant | expected=reject observed=reject
+expiry extension | expected=reject observed=reject
+backdated before parent start | expected=reject observed=reject
+at exclusive expiry | expected=reject observed=reject
+wrong issuer | expected=reject observed=reject
+onward grant without delegation | expected=reject observed=reject
+
+Additional proof-sensitivity controls (one temporary module copy per change).
+Run lake env lean <copy>.lean from project/ and expect a nonzero exit.
+- Remove the retrieval membership conjunct from Citations.valid: valid_iff failed.
+- Replace the new-booking limit test with r.units <= limit: book_iff failed.
+- Replace the handoff action-subset test with true: issue_iff failed.

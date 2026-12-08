@@ -29,9 +29,9 @@ The public examples use synthetic inputs and generic interfaces. A product team 
 | User story | Candidate guarantee | What the application must supply |
 | --- | --- | --- |
 | An LLM drafts a reply and asks to send it | The modeled gate emits a send only for the current tenant and exact approved message. [Checked example](docs/LLMToolContract.lean) | Authenticated approval and exclusive mediation of the send tool. |
-| A reviewer wants traceable citations in a generated report | Proposed contract: each accepted citation resolves to a document revision and passage in the authorized retrieval set. | A versioned corpus, access decision and passage resolver. Whether the passage supports the claim needs additional evidence. |
-| An agent can spend up to a team budget | Proposed contract: accepted reservations preserve a nonnegative remaining balance across retries. | Trusted prices, atomic reservations keyed by operation, and reconciliation with actual charges. |
-| A workflow hands a task to another agent | Proposed contract: each delegated capability is within the issuer’s own scope and expiry. | Authenticated identities, current grants and a check at every tool boundary. |
+| A reviewer wants traceable citations in a generated report | Every accepted citation resolves to the exact quoted passage for a retrieved tenant, document and revision. [Proof and controls](https://triunalabs.github.io/AssuranceLean/#citations) | A versioned corpus, access decision and passage resolver. Whether the passage supports the claim needs additional evidence. |
+| An agent can spend up to a team budget | Total reservations stay within budget across request histories, including retries. [Proof and controls](https://triunalabs.github.io/AssuranceLean/#spending) | Trusted prices, atomic reservations keyed by operation, and reconciliation with actual charges. |
+| A workflow hands a task to another agent | Each issued grant is bounded by the parent’s actions, tenant, resource and validity window. These bounds compose across hops. [Proof and controls](https://triunalabs.github.io/AssuranceLean/#handoffs) | Authenticated identities, current grants and a check at every tool boundary. |
 
 ## Operational views
 

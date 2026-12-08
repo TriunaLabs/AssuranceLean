@@ -25,3 +25,6 @@ lean_exe refund_gate where
 
 lean_exe observe_signed_export where
   root := `ObserveSignedExport
+
+lean_exe case_history where
+  root := `CaseHistoryGate

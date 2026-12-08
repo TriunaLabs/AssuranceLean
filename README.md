@@ -8,6 +8,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Trace a calibration correction](https://triunalabs.github.io/AssuranceLean/#case-history) | Find which machine releases and batch acceptances used a corrected certificate. Compare the evidence available at acceptance with what a reviewer knows today. [Reproduce the queries](project/CASE-HISTORY.md) |
 | [Verify a signed export](project/SIGNED-EXPORTS.md) | Compare the producer’s scoped, signed digest with bytes retrieved through the consumer path. Replay missing, altered and wrong-job evidence with a compiled Lean gate. |
 | [Write an assurance declaration](https://triunalabs.github.io/AssuranceLean/#language) | Declare a workflow invariant, a three-way evidence decision or a typed effect contract. Inspect open and checked obligations with `#assurance_explain`. [Language guide and critical gaps](project/LANGUAGE.md) |
 | [Race two partial refunds](https://triunalabs.github.io/AssuranceLean/#refunds) | Two requests for 35 and 25 compete for the last 40 units of one capture. Replay both orders and inspect the committed rows, the [cap proof](https://triunalabs.github.io/AssuranceLean/proofs.html#refunds) and the [reproduction script](examples/partial-refunds/validate.py). |

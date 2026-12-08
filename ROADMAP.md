@@ -9,6 +9,10 @@ The public preview demonstrates three parts of the Design Proof Language project
 | Operational pilot | Observe completion of an asynchronous render job. Compare the provider’s completion record with independently retrieved output and trusted job expectations. Begin with disposable staging jobs. | A reviewer can trace one completion, one mismatch and one indeterminate result to their evidence. After retries and lost acknowledgements the team can reconcile the outcome before considering enforcement. |
 | Product integration (v0.16) | Expose the obligation, current evidence, decision, counterexample and uncovered effects where a user approves or reviews work. Assign owners for evidence, signing keys, recovery and the adapter. | Measure coverage of eligible effects, unexplained decisions, stale evidence, checking latency and total proof effort including setup and review. Establish operating targets from the pilot. |
 
+## Following shared evidence across workflows
+
+The [calibration history pilot](project/CASE-HISTORY.md) exercises another part of the longer-term operational trust architecture. Two independently approved workflows share a signed evidence revision. A reviewer can trace a correction forward to affected decisions and trace each decision back to the evidence available at acceptance. Moving this into a product requires an adapter that captures every relevant dependency, an integrity-protected history across policy and key changes, and a review process that records the disposition of each affected decision.
+
 ## Reference pilot — artifact delivery
 
 A user waiting for a rendered video wants to know whether the promised output for **their job** is available. The proposed observer would read a staging job's completion record and retrieve the named artifact through the consumer-facing read path. It would record the job identity, expected artifact identity, observed digest, time and decision. Independent retrieval checks the published bytes. A trusted manifest binding those bytes to the intended job is an additional prerequisite. File availability alone leaves that binding open.

@@ -1,0 +1,54 @@
+{
+  "afterNotice": false,
+  "decisions": {
+    "north/batch-19": {
+      "afterInterval": "needsReview",
+      "afterWithdrawal": "needsReview",
+      "original": "supported"
+    },
+    "north/batch-20": {
+      "afterInterval": "supported",
+      "afterWithdrawal": "needsReview",
+      "original": "supported"
+    },
+    "north/machine-09": {
+      "afterInterval": "supported",
+      "afterWithdrawal": "needsReview",
+      "original": "supported"
+    },
+    "north/machine-10": {
+      "afterInterval": "needsReview",
+      "afterWithdrawal": "needsReview",
+      "original": "supported"
+    },
+    "north/other-revision": {
+      "afterInterval": "supported",
+      "afterWithdrawal": "supported",
+      "original": "supported"
+    },
+    "north/out-of-range": {
+      "afterInterval": "refused",
+      "afterWithdrawal": "refused",
+      "original": "refused"
+    },
+    "south/machine-10": {
+      "afterInterval": "supported",
+      "afterWithdrawal": "supported",
+      "original": "supported"
+    }
+  },
+  "indexedMatchesFullScan": true,
+  "intervalAffected": [
+    "machine-10",
+    "batch-19"
+  ],
+  "intervalSequence": 8,
+  "policy": "case-review/1",
+  "withdrawalAffected": [
+    "machine-10",
+    "batch-19",
+    "machine-09",
+    "batch-20"
+  ],
+  "withdrawalSequence": 12
+}

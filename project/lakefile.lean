@@ -1,6 +1,7 @@
 import Lake
 open Lake DSL
-package assuranceLean
+package assuranceLean where
+  version := v!"0.16.0-alpha.1"
 @[default_target]
 lean_lib AssuranceLean
 

@@ -1,0 +1,43 @@
+name: Research preview replay
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the toolchain pinned by the project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pin=$(cat project/lean-toolchain)
+          version=${pin#leanprover/lean4:v}
+          archive="lean-${version}-linux.tar.zst"
+          gh release download "v$version" --repo leanprover/lean4 --pattern "$archive" --dir "$RUNNER_TEMP"
+          tar --zstd -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-${version}-linux/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+      - name: Replay checks
+        run: |
+          python -m pip install -r project/runtime/requirements.txt
+          python -B project/validate_preview.py validation/preview
+      - name: Retain the replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-preview-evidence
+          path: validation/preview
+          if-no-files-found: warn

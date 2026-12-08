@@ -1,0 +1,60 @@
+"""Replay the public research baseline and retain a log for each check."""
+import argparse
+import json
+from pathlib import Path
+import platform
+import subprocess
+import sys
+
+PROJECT = Path(__file__).resolve().parent
+ROOT = PROJECT.parent
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="new directory for the replay evidence")
+    output = parser.parse_args().output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    python = [sys.executable, "-X", "utf8", "-B"]
+    checks = [
+        ("native", python + ["test.py", "--results", str(output / "native.json")]),
+        ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate"]),
+        *[(module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
+          for module in ("CaseHistory", "ExportProvenance", "Refunds")],
+        ("refunds", python + ["../examples/partial-refunds/validate.py"]),
+        ("exports", python + ["runtime/test_signed_export.py"]),
+        ("history", python + ["runtime/demo_case_history.py", str(output / "history")]),
+    ]
+    results = {}
+    summary = dict(system=platform.system(), python=platform.python_version(), checks=results)
+    summary_file = output / "summary.json"
+
+    def save():
+        summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+
+    for name, command in checks:
+        print(f"Running {name}", flush=True)
+        with (output / (name + ".log")).open("wb") as log:
+            completed = subprocess.run(command, cwd=PROJECT, stdout=log, stderr=subprocess.STDOUT)
+        results[name] = "PASS" if completed.returncode == 0 else "FAIL"
+        save()
+        if completed.returncode:
+            raise SystemExit(f"{name} failed. See {output / (name + '.log')}")
+
+    native = read(output / "native.json")
+    summary["nativeChecksPassed"] = sum(item["status"] == "PASS" for item in native)
+    summary["calibration"] = read(output / "history" / "summary.json")
+    matches = summary["calibration"] == read(ROOT / "evidence" / "case-history.json")
+    results["publishedHistory"] = "PASS" if matches else "FAIL"
+    save()
+    if not matches:
+        raise SystemExit("Calibration outcomes differ from evidence/case-history.json")
+    print(summary_file)
+
+
+if __name__ == "__main__":
+    main()

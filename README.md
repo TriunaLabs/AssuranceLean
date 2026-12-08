@@ -1,5 +1,7 @@
 # AssuranceLean
 
+**Research preview · v0.16.0-alpha.1 · Lean 4.35.0.** Reproduce the native proof checks, refund race, signed export observer and calibration history from a tagged checkout. [Release and validation exercise](REPRODUCE.md)
+
 **Would you approve a payment change if the ledger balanced and CI passed?** A debit of 18 and a credit of 18 balance perfectly. If the customer requested 17, the system still charged the wrong amount. This repo shows how to state the stronger rule in Lean, check its proof, and compare the rows an adapter actually wrote with the authorized request before committing them.
 
 **[Start the HTML walkthrough: review a payment change with Lean](https://triunalabs.github.io/AssuranceLean/)**. Follow the design decision, predict the checker’s result, then change one line and make a proof fail. Continue with deployment revocation, tenant isolation and retry recovery. Reading requires only a browser. The [companion Lean file](docs/Walkthrough.lean) runs against the project with Lean 4.35.0. For offline reading, open `docs/index.html` in a checkout.

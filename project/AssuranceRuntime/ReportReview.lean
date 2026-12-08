@@ -44,4 +44,35 @@ theorem dispatch_iff (h : Host) (r : Request) :
     cases hg : Handoffs.issue h.actor h.now h.parent r.child <;>
     simp [evaluate, hc, hb, hg]
 
+inductive OpenDecision where
+  | opened | revoked | wrongHolder | wrongScope | missingRead | tooEarly | expired
+  deriving DecidableEq, Repr
+
+/-- The host loads the grant attached to this delivery and its current revocation record. -/
+def decideOpen (grant : Handoffs.Grant) (actor tenant resource : String)
+    (now : Nat) (revoked : Bool) : OpenDecision :=
+  if revoked then .revoked
+  else if actor ≠ grant.holder then .wrongHolder
+  else if tenant ≠ grant.tenant ∨ resource ≠ grant.resource then .wrongScope
+  else if Handoffs.Action.read ∉ grant.actions then .missingRead
+  else if now < grant.start then .tooEarly
+  else if grant.expiry ≤ now then .expired
+  else .opened
+
+theorem opened_iff (g : Handoffs.Grant) (actor tenant resource : String)
+    (now : Nat) (revoked : Bool) :
+    decideOpen g actor tenant resource now revoked = .opened ↔
+      revoked = false ∧ actor = g.holder ∧ Handoffs.Covers g tenant resource .read now := by
+  cases revoked <;> simp [decideOpen, Handoffs.Covers, Handoffs.Active] <;> grind
+
+theorem revoked_denies (g : Handoffs.Grant) (actor tenant resource : String) (now : Nat) :
+    decideOpen g actor tenant resource now true = .revoked := rfl
+
+theorem expired_never_opens (g : Handoffs.Grant) (actor tenant resource : String)
+    (now : Nat) (revoked : Bool) (expired : g.expiry ≤ now) :
+    decideOpen g actor tenant resource now revoked ≠ .opened := by
+  intro opened
+  obtain ⟨_, _, _, _, _, _, beforeExpiry⟩ := (opened_iff g actor tenant resource now revoked).mp opened
+  exact Nat.not_lt_of_ge expired beforeExpiry
+
 end AssuranceRuntime.ReportReview

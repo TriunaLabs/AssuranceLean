@@ -1,0 +1,74 @@
+{
+  "toolchain": "Lean 4.35.0",
+  "theorem": "AssuranceRuntime.ReportReview.opened_iff",
+  "modelTransport": "instrumented offline reviewer",
+  "scenarios": {
+    "expiry": {
+      "dispatch": {
+        "operation": "review-1",
+        "decision": "dispatch",
+        "price": 3,
+        "before": {
+          "reserved": 6,
+          "deliveries": 0
+        },
+        "after": {
+          "reserved": 9,
+          "deliveries": 1
+        }
+      },
+      "before": {
+        "tick": 7,
+        "decision": "opened",
+        "packetReleased": true,
+        "modelCalls": 1,
+        "reserved": 9,
+        "deliveries": 1
+      },
+      "after": {
+        "tick": 8,
+        "decision": "expired",
+        "packetReleased": false,
+        "modelCalls": 0,
+        "reserved": 9,
+        "deliveries": 1
+      }
+    },
+    "revocation": {
+      "dispatch": {
+        "operation": "review-1",
+        "decision": "dispatch",
+        "price": 3,
+        "before": {
+          "reserved": 6,
+          "deliveries": 0
+        },
+        "after": {
+          "reserved": 9,
+          "deliveries": 1
+        }
+      },
+      "before": {
+        "tick": 7,
+        "decision": "opened",
+        "packetReleased": true,
+        "modelCalls": 1,
+        "reserved": 9,
+        "deliveries": 1
+      },
+      "after": {
+        "tick": 7,
+        "decision": "revoked",
+        "packetReleased": false,
+        "modelCalls": 0,
+        "reserved": 9,
+        "deliveries": 1
+      }
+    },
+    "wallClockCrossing": {
+      "operation": "review-1",
+      "tick": 8,
+      "decision": "expired"
+    }
+  }
+}

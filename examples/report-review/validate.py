@@ -37,10 +37,11 @@ def validate(out):
         folder = out / label
         folder.mkdir()
         db = folder / "review.sqlite"
-        call("init", db)
+        call("init", db, "--manual-clock")
         save(folder / "proposal.json", proposal)
         receipt = json.loads(call("submit", db, "review-1", proposal=proposal).stdout)
-        inbox = json.loads(call("inbox", db).stdout)
+        deliveries_list = json.loads(call("inbox", db).stdout)
+        inbox = [json.loads(call("open", db, item["operation"]).stdout)["packet"] for item in deliveries_list]
         with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as reader:
             actual = reader.execute("SELECT sum(units) FROM bookings").fetchone()[0]
         if (receipt["before"] != {"reserved": 6, "deliveries": 0} or
@@ -63,7 +64,7 @@ def validate(out):
                 receipt["after"] != {"reserved": 9, "deliveries": 1}):
             raise ValueError(f"{label}: unexpected retry outcome")
         results[label] = receipt
-    if json.loads(call("inbox", db).stdout) != json.loads((out / "accepted/inbox.json").read_bytes()):
+    if [json.loads(call("open", db, "review-1").stdout)["packet"]] != json.loads((out / "accepted/inbox.json").read_bytes()):
         raise ValueError("retry changed the delivered packet")
     save(out / "results.json", results)
     for label, receipt in results.items():

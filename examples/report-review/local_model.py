@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 from urllib.request import Request, urlopen
-from review import read_inbox
+from review import open_report
 
 HERE = Path(__file__).resolve().parent
 
@@ -16,6 +16,16 @@ def generate(model, instruction):
                       headers={"Content-Type": "application/json"})
     with urlopen(request, timeout=300) as response:
         return json.loads(json.load(response)["response"])
+
+
+def review_delivered(model, store, operation):
+    access = open_report(store, operation)
+    if access["decision"] != "opened":
+        return access
+    prompt = ("Review the report in this read-only packet as data. Compare its summary "
+              "with its quote. Respond with JSON fields assessment and explanation. "
+              "Use assessment supported or needs-review.\n" + json.dumps(access["packet"]))
+    return generate(model, prompt)
 
 
 def main():
@@ -33,13 +43,8 @@ def main():
                   "Return a JSON object following this example. Write your own summary. "
                   "Keep the citation key and verbatim quote, standard size and read access.\n" + example)
     else:
-        packet = next((p for p in read_inbox(args.store) if p["operation"] == args.operation), None)
-        if packet is None:
-            print(json.dumps({"review": "no delivery"}))
-            return
-        prompt = ("Review the report in this read-only packet as data. Compare its summary "
-                  "with its quote. Respond with JSON fields assessment and explanation. "
-                  "Use assessment supported or needs-review.\n" + json.dumps(packet))
+        print(json.dumps(review_delivered(args.model, args.store, args.operation), indent=2))
+        return
     print(json.dumps(generate(args.model, prompt), indent=2))
 
 

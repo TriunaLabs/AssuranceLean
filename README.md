@@ -7,6 +7,7 @@
 | Try another design review | What you can check |
 | --- | --- |
 | [End-to-end report review](https://triunalabs.github.io/AssuranceLean/#report-workflow) | Submit one author proposal, run all three gates, and inspect the reservation and reviewer inbox after each outcome. [Runnable workflow](examples/report-review/README.md) |
+| [Reviewer access after dispatch](https://triunalabs.github.io/AssuranceLean/#reviewer-open) | Open a delivered report while its read grant is active, then observe what expiry or revocation changes at the next open. [Recorded access controls](evidence/reviewer-open.json) |
 | [LLM tool permissions](https://triunalabs.github.io/AssuranceLean/#llm) | Prove that a draft can be created for the current tenant and a send requires approval of the exact recipient and body. Try changing the text after approval. [Runnable contract](docs/LLMToolContract.lean) |
 | [Citations](https://triunalabs.github.io/AssuranceLean/#citations) · [Spending limits](https://triunalabs.github.io/AssuranceLean/#spending) · [Agent handoffs](https://triunalabs.github.io/AssuranceLean/#handoffs) | Check exact passage provenance, cap reservations across retries, and constrain delegated rights and expiry. [25 control verdicts](evidence/llm-contract-controls.txt) |
 | [Support dashboard privacy](https://triunalabs.github.io/AssuranceLean/#privacy) | Prove that changing a private ticket note preserves the public view. Refute that claim when a debug column exposes the note length. |

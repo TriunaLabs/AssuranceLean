@@ -1,0 +1,216 @@
+{
+  "workload": [
+    "TenantFlags",
+    "RetryFlag",
+    "TenantQuotas",
+    "RetryCount",
+    "TenantMessages",
+    "RetryMessage",
+    "TenantCounters",
+    "RetryPair",
+    "ScopedPermit"
+  ],
+  "baseline": {
+    "seconds": 36.519,
+    "measured": {
+      "leanElaborations": 1,
+      "kernelReplays": 1,
+      "proofBodyTrials": 25
+    },
+    "scores": [
+      {
+        "goal": "AgentGoals.TenantFlags",
+        "pin": "60403f61d45b58557d44096341cfa814b4b592b06548baebecf8f96ebb043000",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.other_tenant_unchanged"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryFlag",
+        "pin": "9e9254238bee1684ace5a23ba6ae063beb58427f1291dfc20163d1e5c415ac1c",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.replay_stable"
+        ]
+      },
+      {
+        "goal": "AgentGoals.TenantQuotas",
+        "pin": "b8a3f1fcc38ebf0d48985266ea681c940e06884665a415937bc2b6dd0f3887e4",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.other_tenant_unchanged"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryCount",
+        "pin": "bae72b5db6b606aece889c440ef79a3af0d731d74dfb5605eda89674fcd25cc3",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.replay_stable"
+        ]
+      },
+      {
+        "goal": "AgentGoals.TenantMessages",
+        "pin": "32af23ff675f8571b7af0210536a86af16b69055ea737310b3b22b5e32be91c6",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.other_tenant_unchanged"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryMessage",
+        "pin": "4e49548eb998784492f9961d9519c46eabc989ddc0e29c54acf4f356540525d2",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.replay_stable"
+        ]
+      },
+      {
+        "goal": "AgentGoals.TenantCounters",
+        "pin": "81a8bf5bae2a5a5eb01a453e2b81fac959a272b4d4c55d174b671f8b218c77b4",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.other_tenant_unchanged"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryPair",
+        "pin": "1269c9f3d05ebf4a54900c560afc7848e7f59ef5eeecd2b0af87a154437efd90",
+        "trials": 3,
+        "failed": 2,
+        "rules": [
+          "AssuranceLib.replay_stable"
+        ]
+      },
+      {
+        "goal": "AgentGoals.ScopedPermit",
+        "pin": "c42c89e486348c73f5c2be766ee6556909a39412afb748967d92da02d0ec9159",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.scoped_authority"
+        ]
+      }
+    ]
+  },
+  "reuse": {
+    "seconds": 28.119,
+    "measured": {
+      "leanElaborations": 1,
+      "kernelReplays": 1,
+      "proofBodyTrials": 9
+    },
+    "scores": [
+      {
+        "goal": "AgentGoals.TenantFlags",
+        "pin": "60403f61d45b58557d44096341cfa814b4b592b06548baebecf8f96ebb043000",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.two_writes_isolate"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryFlag",
+        "pin": "9e9254238bee1684ace5a23ba6ae063beb58427f1291dfc20163d1e5c415ac1c",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.stable_observation"
+        ]
+      },
+      {
+        "goal": "AgentGoals.TenantQuotas",
+        "pin": "b8a3f1fcc38ebf0d48985266ea681c940e06884665a415937bc2b6dd0f3887e4",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.two_writes_isolate"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryCount",
+        "pin": "bae72b5db6b606aece889c440ef79a3af0d731d74dfb5605eda89674fcd25cc3",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.stable_observation"
+        ]
+      },
+      {
+        "goal": "AgentGoals.TenantMessages",
+        "pin": "32af23ff675f8571b7af0210536a86af16b69055ea737310b3b22b5e32be91c6",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.two_writes_isolate"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryMessage",
+        "pin": "4e49548eb998784492f9961d9519c46eabc989ddc0e29c54acf4f356540525d2",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.stable_observation"
+        ]
+      },
+      {
+        "goal": "AgentGoals.TenantCounters",
+        "pin": "81a8bf5bae2a5a5eb01a453e2b81fac959a272b4d4c55d174b671f8b218c77b4",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.two_writes_isolate"
+        ]
+      },
+      {
+        "goal": "AgentGoals.RetryPair",
+        "pin": "1269c9f3d05ebf4a54900c560afc7848e7f59ef5eeecd2b0af87a154437efd90",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.Agent.stable_observation"
+        ]
+      },
+      {
+        "goal": "AgentGoals.ScopedPermit",
+        "pin": "c42c89e486348c73f5c2be766ee6556909a39412afb748967d92da02d0ec9159",
+        "trials": 1,
+        "failed": 0,
+        "rules": [
+          "AssuranceLib.scoped_authority"
+        ]
+      }
+    ]
+  },
+  "publicationSetup": {
+    "seconds": 132.427,
+    "measured": {
+      "leanElaborations": 4,
+      "kernelReplays": 4,
+      "proofBodyTrials": 9
+    }
+  },
+  "consumerOpen": {
+    "seconds": 39.671,
+    "measured": {
+      "leanElaborations": 1,
+      "kernelReplays": 1,
+      "proofBodyTrials": 2
+    }
+  },
+  "avoidedDownstreamTrials": 16,
+  "downstreamReductionPercent": 64.0,
+  "extraSetupAndReloadTrials": 11,
+  "netTrialsAvoided": 5,
+  "netReductionPercent": 20.0
+}

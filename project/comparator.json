@@ -1,0 +1,7 @@
+{
+  "challenge_module": "IncrementTest.Challenge",
+  "solution_module": "IncrementTest.Solution",
+  "theorem_names": ["incrementCorrect"],
+  "definition_names": ["incrementValue"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

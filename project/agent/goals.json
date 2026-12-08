@@ -1,0 +1,67 @@
+{
+  "AgentGoals.TwoWrites": {
+    "domain": "isolation",
+    "query": "isolation after two keyed tenant writes",
+    "operationalPremises": "Every modeled write is keyed by the authenticated tenant and the reader differs from both writers."
+  },
+  "AgentGoals.StableObservation": {
+    "domain": "recovery",
+    "query": "stable observation after repeated idempotent recovery",
+    "operationalPremises": "The same transition acts idempotently on durable state; repeated deliveries carry the same logical operation."
+  },
+  "AgentGoals.ScopedPermit": {
+    "domain": "authorization",
+    "query": "historical trust with currently applicable scoped authority",
+    "operationalPremises": "The trust predicate, scope mapping and clock are authentic."
+  },
+  "AgentGoals.MissingLease": {
+    "domain": "authorization",
+    "query": "authority from historical trust alone",
+    "operationalPremises": "Deliberately omits current applicability."
+  },
+  "AgentGoals.OverlappingWrite": {
+    "domain": "isolation",
+    "query": "read the same overwritten key",
+    "operationalPremises": "Deliberately permits overlap."
+  },
+  "AgentGoals.TenantFlags": {
+    "domain": "isolation",
+    "query": "two writes preserve an isolated view",
+    "operationalPremises": "Every modeled write is keyed by the authenticated tenant and the reader differs from both writers."
+  },
+  "AgentGoals.TenantQuotas": {
+    "domain": "isolation",
+    "query": "two writes preserve an isolated view",
+    "operationalPremises": "Every modeled write is keyed by the authenticated tenant and the reader differs from both writers."
+  },
+  "AgentGoals.TenantMessages": {
+    "domain": "isolation",
+    "query": "two writes preserve an isolated view",
+    "operationalPremises": "Every modeled write is keyed by the authenticated tenant and the reader differs from both writers."
+  },
+  "AgentGoals.TenantCounters": {
+    "domain": "isolation",
+    "query": "two writes preserve an isolated view",
+    "operationalPremises": "Every modeled write is keyed by the authenticated tenant and the reader differs from both writers."
+  },
+  "AgentGoals.RetryFlag": {
+    "domain": "recovery",
+    "query": "stable observation after repeated recovery",
+    "operationalPremises": "The same transition acts idempotently on durable state; repeated deliveries carry the same logical operation."
+  },
+  "AgentGoals.RetryCount": {
+    "domain": "recovery",
+    "query": "stable observation after repeated recovery",
+    "operationalPremises": "The same transition acts idempotently on durable state; repeated deliveries carry the same logical operation."
+  },
+  "AgentGoals.RetryMessage": {
+    "domain": "recovery",
+    "query": "stable observation after repeated recovery",
+    "operationalPremises": "The same transition acts idempotently on durable state; repeated deliveries carry the same logical operation."
+  },
+  "AgentGoals.RetryPair": {
+    "domain": "recovery",
+    "query": "stable observation after repeated recovery",
+    "operationalPremises": "The same transition acts idempotently on durable state; repeated deliveries carry the same logical operation."
+  }
+}

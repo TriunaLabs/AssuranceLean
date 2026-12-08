@@ -1,0 +1,2 @@
+# Preserve exact source bytes used for evidence pins on every checkout.
+* -text

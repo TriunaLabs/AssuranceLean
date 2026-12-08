@@ -1,0 +1,21 @@
+import Lake
+open Lake DSL
+package assuranceLean
+@[default_target]
+lean_lib AssuranceLean
+
+lean_lib IncrementTest
+
+lean_lib AssuranceLib
+
+lean_lib AssuranceAgent where
+  roots := #[`AssuranceAgent.Check, `AssuranceAgent.Goals]
+
+lean_lib AssuranceRuntime
+@[default_target]
+lean_exe assurance_gate where
+  root := `RuntimeGate
+
+@[default_target]
+lean_exe adapter_check where
+  root := `AdapterCheck

@@ -1,0 +1,24 @@
+{
+  "verdict": "PASS",
+  "lean": "Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+  "context": "e45cabdcaa6f5181238110b4de4094bd593931f1c8fccf79d6f5d2f4a12bdc18",
+  "baseRules": 16,
+  "publishedRules": 2,
+  "controls": [
+    "repair",
+    "missingLease",
+    "overlappingWrite",
+    "stalePin",
+    "arbitraryProofText",
+    "unknownRule",
+    "falseContribution",
+    "duplicatePublication",
+    "nameConflict",
+    "registryAfterRejection",
+    "weakened",
+    "newAxiom",
+    "counterexamples",
+    "standardLeanImport"
+  ],
+  "workload": 9
+}

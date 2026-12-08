@@ -1,0 +1,82 @@
+{
+  "AssuranceLib.other_tenant_unchanged": {
+    "domain": "isolation",
+    "operationalPremises": "Authenticated tenant keys and exclusive keyed writes.",
+    "reviewFinding": "Changing the protected tenant supplies a counterexample to isolation."
+  },
+  "AssuranceLib.flow_compose": {
+    "domain": "information flow",
+    "operationalPremises": "Observations include every public channel; both component functions preserve the intermediate observation.",
+    "reviewFinding": "A function revealing the secret fails low-equivalence."
+  },
+  "AssuranceLib.scoped_authority": {
+    "domain": "authorization",
+    "operationalPremises": "Trusted historical attestation, exact scope, and a trusted clock in the lease window.",
+    "reviewFinding": "Automated proof search uses the registered rule; removing it prevents the same search from closing."
+  },
+  "AssuranceLib.disjoint_commute": {
+    "domain": "transactions",
+    "operationalPremises": "Keys differ and the keyed store accounts for all effects.",
+    "reviewFinding": "Two writes to one key produce different results in opposite orders."
+  },
+  "AssuranceLib.replay_stable": {
+    "domain": "recovery",
+    "operationalPremises": "The same operation acts idempotently on durable state.",
+    "reviewFinding": "Repeated increment supplies the non-idempotent counterexample."
+  },
+  "AssuranceLib.witnessed_compliance": {
+    "domain": "compliance",
+    "operationalPremises": "Each actual emission is covered by a domain witness; recorded events are complete.",
+    "reviewFinding": "The proof produces an existential witness for each observed context/effect pair. Policy interpretation is supplied by the caller."
+  },
+  "AssuranceLib.refine_skill": {
+    "domain": "specifications",
+    "operationalPremises": "The refined precondition enables the original skill; translations preserve results and effect coverage.",
+    "reviewFinding": "Both guarantee and effect obligations are necessary for contract refinement."
+  },
+  "AssuranceLib.chain_skills": {
+    "domain": "skill composition",
+    "operationalPremises": "The first guarantee enables the next skill and the outer policy covers both sets of effects.",
+    "reviewFinding": "The two-increment example composes results; an undeclared emitted effect violates the skill contract."
+  },
+  "AssuranceLib.decision_requires_both": {
+    "domain": "decisions",
+    "operationalPremises": "Both boolean tests soundly represent their own predicates.",
+    "reviewFinding": "A failed second test prevents conjunctive acceptance."
+  },
+  "AssuranceLib.accepted_guard": {
+    "domain": "authorization",
+    "operationalPremises": "Every emitter proves its local guard and exposes its complete committed effects.",
+    "reviewFinding": "Payment and deployment apply the same rule at their own acceptance contexts."
+  },
+  "Assurance.Payment.Workflow.payment_guard": {
+    "domain": "transactions",
+    "operationalPremises": "Capabilities and request flags are authentic; successful receipts represent atomic commits.",
+    "reviewFinding": "Inherited controls reject duplicate charge, missing audit and unauthorized effect."
+  },
+  "Assurance.Deployment.request_guard": {
+    "domain": "authorization",
+    "operationalPremises": "Authenticated service time, CI facts and grant fields; mediated writer.",
+    "reviewFinding": "Inherited tests cover mismatch, expiry and renewal."
+  },
+  "Assurance.Deployment.accepted_stays_one": {
+    "domain": "transactions",
+    "operationalPremises": "A fresh ID has one slot, and every later write uses the modeled atomic commit.",
+    "reviewFinding": "The theorem covers arbitrary later deliveries."
+  },
+  "Assurance.Deployment.rejected_stays_empty": {
+    "domain": "recovery",
+    "operationalPremises": "Fresh attempt ID, immutable final slots and exclusive writers.",
+    "reviewFinding": "The redelivery control retains a rejected final ID."
+  },
+  "Assurance.Deployment.journal_complete": {
+    "domain": "recovery",
+    "operationalPremises": "Empty genesis and a complete ordered log of the modeled atomic transitions.",
+    "reviewFinding": "The exact list equality preserves multiplicity and target at each cutoff."
+  },
+  "AssuranceLib.unaffected_evidence": {
+    "domain": "evidence",
+    "operationalPremises": "Complete dependency declarations and equality of each declared value, including time-dependent inputs.",
+    "reviewFinding": "Changing a selected fact can change the decision; unselected facts are unobservable through the evaluator."
+  }
+}

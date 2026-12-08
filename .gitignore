@@ -1,0 +1,6 @@
+.lake/
+__pycache__/
+.venv/
+validation/
+*.sqlite
+*.sqlite-*

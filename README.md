@@ -2,7 +2,13 @@
 
 **Would you approve a payment change if the ledger balanced and CI passed?** A debit of 18 and a credit of 18 balance perfectly. If the customer requested 17, the system still charged the wrong amount. This repo shows how to state the stronger rule in Lean, check its proof, and compare the rows an adapter actually wrote with the authorized request before committing them.
 
-**[Start the HTML walkthrough: review a payment change with Lean](https://triunalabs.github.io/AssuranceLean/)**. Follow the design decision, predict the checker’s result, then change one line and make a proof fail. Continue with deployment revocation, tenant isolation, retry recovery and a proposed render-job pilot. Reading requires only a browser. The [companion Lean file](docs/Walkthrough.lean) runs against the project with Lean 4.35.0. For offline reading, open `docs/index.html` in a checkout.
+**[Start the HTML walkthrough: review a payment change with Lean](https://triunalabs.github.io/AssuranceLean/)**. Follow the design decision, predict the checker’s result, then change one line and make a proof fail. Continue with deployment revocation, tenant isolation and retry recovery. Reading requires only a browser. The [companion Lean file](docs/Walkthrough.lean) runs against the project with Lean 4.35.0. For offline reading, open `docs/index.html` in a checkout.
+
+| Try another design review | What you can check |
+| --- | --- |
+| [Support dashboard privacy](https://triunalabs.github.io/AssuranceLean/#privacy) | Prove that changing a private ticket note preserves the public view. Refute that claim when a debug column exposes the note length. |
+| [Release decision cache](https://triunalabs.github.io/AssuranceLean/#cache) | Prove a label change leaves a cached approval valid when its inputs agree. Check the decision just before and at expiry. |
+| [Render artifact observer](https://triunalabs.github.io/AssuranceLean/#render) | Run the read-only observer against local files and distinguish a confirmed match, a contradiction and insufficient evidence. [Replay all eight controls](project/ARTIFACT-OBSERVATION.md) |
 
 ### What an architecture review should establish
 
@@ -76,4 +82,4 @@ The validator retains proof logs, adapter receipts, observations and SQLite stor
 
 ## Scope
 
-The Lean correspondence theorem connects checked observations to a modeled intent. Applying it to an actual effect relies on faithful observation, protected installed code and storage, SQLite transaction semantics, valid signing authority and a trusted clock. The demonstrations use local ledger postings and a local HTTP route provider. The public release covers the v0.15 agent workflow and the SQL property ledger pilot. [Theorem](project/AssuranceRuntime/Adapter.lean) · [MIT license](LICENSE)
+The Lean correspondence theorem connects checked observations to a modeled intent. Applying it to an actual effect relies on faithful observation, protected installed code and storage, SQLite transaction semantics, valid signing authority and a trusted clock. The demonstrations use local ledger postings and a local HTTP route provider. The read-only render observer has a separate model and assumes a trusted manifest and an independently obtained consumer file. [Adapter theorem](project/AssuranceRuntime/Adapter.lean) · [Recorded render controls](evidence/render-observer.json) · [MIT license](LICENSE)

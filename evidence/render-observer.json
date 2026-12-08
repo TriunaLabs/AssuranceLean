@@ -1,0 +1,10 @@
+{
+  "genuine": "matched",
+  "swapped-bytes": "mismatch",
+  "wrong-job": "mismatch",
+  "missing-manifest": "indeterminate",
+  "wrong-binding": "indeterminate",
+  "unreadable": "indeterminate",
+  "pending": "indeterminate",
+  "ambiguous": "indeterminate"
+}

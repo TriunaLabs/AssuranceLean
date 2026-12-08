@@ -1,5 +1,7 @@
 # AssuranceLean, AssuranceLib and AssuranceRuntime
 
+The [render artifact observer](ARTIFACT-OBSERVATION.md) checks exported job completions against a trusted manifest and the consumer's file. Its three-way decision is available as `AssuranceRuntime.ArtifactObservation.evaluate`.
+
 The [v0.15 agent proof workflow](AGENT-PROOFS.md) supports catalog discovery, instantiation, repair and checked publication. It includes a paired proof-reuse benchmark.
 
 For the v0.14 application adapters, supported platforms, effect correspondence and complete validation command, see the [application adapter guide](ADAPTERS.md).

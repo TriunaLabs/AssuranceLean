@@ -20,7 +20,7 @@ A user waiting for a rendered video wants to know whether the promised output fo
 | Output cannot be read, or the trusted job-to-artifact binding is missing | Record an indeterminate result and its cause. |
 | A completion acknowledgement is lost and the same job is retried | Reconcile the provider state and observed bytes by job identity. Preserve the earlier observation. |
 
-This is a proposed extension. The existing Lean correspondence theorem covers the current payment and static-route models. A render pilot needs its own completion specification, observation mapping and proof. Its first operational trial is read-only. Enforcing publication also requires ownership of the publication boundary and a tested recovery path.
+The [local read-only observer](project/ARTIFACT-OBSERVATION.md) now has its own Lean specification, proofs for all three verdicts, and eight controls that exercise real file reads. The operator supplies the trusted expected digest and the consumer-side file. The staging trial still needs independently authenticated manifests, live retrieval, evidence freshness and retry reconciliation. Enforcing publication also requires ownership of the publication boundary and a tested recovery path.
 
 ## Other views for repository users
 

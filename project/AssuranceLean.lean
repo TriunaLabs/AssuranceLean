@@ -11,4 +11,5 @@ import AssuranceLean.Writer
 import AssuranceLean.Journal
 import AssuranceLib
 import AssuranceRuntime.Authority
+import AssuranceRuntime.ArtifactObservation
 set_option warningAsError true

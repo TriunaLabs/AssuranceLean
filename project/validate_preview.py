@@ -23,11 +23,12 @@ def main():
     checks = [
         ("native", python + ["test.py", "--results", str(output / "native.json")]),
         ("language-example", ["lake", "env", "lean", "../docs/LanguageWalkthrough.lean"]),
-        ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate"]),
+        ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate", "premise_review"]),
         *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
-          for module in ("CaseHistory", "ExportProvenance", "Refunds")],
+          for module in ("CaseHistory", "ExportProvenance", "Refunds", "OperationalPremises")],
         ("refunds", python + ["../examples/partial-refunds/validate.py"]),
         ("exports", python + ["runtime/test_signed_export.py"]),
+        ("premises", python + ["runtime/demo_premises.py", str(output / "premises")]),
         ("history", python + ["runtime/demo_case_history.py", str(output / "history")]),
     ]
     results = {}

@@ -15,7 +15,7 @@
 <p>A SQL change adds one unit to a charge. The request is signed, the caller has permission, and the ledger can still balance. What would stop the wrong amount from posting?</p><a class="start" href="#contract">Work through the review ↓</a></div>
 <figure class="receipt"><figcaption>Recorded SQL mutation</figcaption><dl><div><dt>Requested transfer</dt><dd>17 units</dd></div><div><dt>Staged charge</dt><dd class="bad">18 units</dd></div><div><dt>Staged audit</dt><dd>17 units</dd></div><div><dt>Committed events</dt><dd>0 rows</dd></div></dl></figure></div></section>
 <div class="wrap reading"><nav class="contents" aria-label="Lessons"><strong>In this walkthrough</strong><ol>
-<li><a href="#contract">Specify the promise</a></li><li><a href="#lean">Read and run Lean</a></li><li><a href="#boundary">Follow the commit</a></li><li><a href="#refunds">Race two partial refunds</a></li><li><a href="#deployment">Revoke a rollout</a></li><li><a href="#reuse">Reuse a proof</a></li><li><a href="#privacy">Review a dashboard</a></li><li><a href="#cache">Invalidate a decision</a></li><li><a href="#render">Verify a render output</a></li><li><a href="#llm">Constrain an LLM tool call</a></li><li><a href="#citations">Check citations</a></li><li><a href="#spending">Bound spending</a></li><li><a href="#handoffs">Delegate authority</a></li><li><a href="#report-workflow">Run a report workflow</a></li><li><a href="#reviewer-open">Open a delivered report</a></li><li><a href="#language">Write a language declaration</a></li><li><a href="#signed-export">Verify a signed export</a></li><li><a href="#case-history">Trace a calibration correction</a></li><li><a href="#adopt">Assess your workflow</a></li></ol></nav>
+<li><a href="#contract">Specify the promise</a></li><li><a href="#lean">Read and run Lean</a></li><li><a href="#boundary">Follow the commit</a></li><li><a href="#refunds">Race two partial refunds</a></li><li><a href="#deployment">Revoke a rollout</a></li><li><a href="#reuse">Reuse a proof</a></li><li><a href="#privacy">Review a dashboard</a></li><li><a href="#cache">Invalidate a decision</a></li><li><a href="#render">Verify a render output</a></li><li><a href="#llm">Constrain an LLM tool call</a></li><li><a href="#citations">Check citations</a></li><li><a href="#spending">Bound spending</a></li><li><a href="#handoffs">Delegate authority</a></li><li><a href="#report-workflow">Run a report workflow</a></li><li><a href="#reviewer-open">Open a delivered report</a></li><li><a href="#language">Write a language declaration</a></li><li><a href="#signed-export">Verify a signed export</a></li><li><a href="#premises">Review external premises</a></li><li><a href="#case-history">Trace a calibration correction</a></li><li><a href="#adopt">Assess your workflow</a></li></ol></nav>
 <div class="lessons"><section class="lesson" id="contract"><h2>Specify what a correct charge means</h2>
 <p>Imagine reviewing a pull request to the payments adapter. A test says the debit and credit sum to zero. Two postings of −18 and +18 satisfy that test. The customer authorized 17. The team needs two distinct properties.</p>
 <dl class="terms"><dt>Balance</dt><dd>The projected debit and credit sum to zero.</dd><dt>Correspondence</dt><dd>The observed batch contains the requested charge followed by its audit, with the requested accounts, amount, tenant, attempt and artifact identity.</dd></dl>
@@ -212,6 +212,18 @@ python -B examples/report-review/validate_open.py validation/reviewer-open</code
 <p>Give the producer an independently pinned key. At finalization it signs the tenant, policy, job, artifact name and digest of the bytes it submits. Read the file through the consumer endpoint and hash that response. A previous export can have the right length and still contradict the producer’s digest.</p>
 <p>The signed export gate returns <strong>mismatch</strong> for comparable but different bytes and <strong>indeterminate</strong> when the binding is absent, forged or belongs to another subject. Its Lean theorem describes exactly what must be present for a match. The adapter remains responsible for authenticating the manifest and obtaining an independent read.</p>
 <p><a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/SIGNED-EXPORTS.md">Reproduce the signature and scope controls</a> · <a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/AssuranceRuntime/ExportProvenance.lean">Inspect the Lean proof</a></p></section>
+<section class="lesson" id="premises"><h2>Which guarantee needs review?</h2>
+<p>You own a refund writer and a report download for tenant <code>north</code>. The refund proof assumes that every write uses the serialized posting path. To apply the signed-export theorem, the reviewer needs evidence that the digest came from an independent consumer read. Each premise has a different evidence type, signer and subject.</p>
+<label for="premise-case">Choose a recorded evidence change</label>
+<select id="premise-case" style="max-width:100%;font:inherit">
+<option value="at-start">Both records current</option>
+<optgroup label="Refund writer"><option value="writer-missing">Writer evidence missing</option><option value="writer-expired">Writer evidence expired</option><option value="writer-wrong-tenant">Writer evidence for tenant south</option></optgroup>
+<optgroup label="Export observer"><option value="reader-missing">Observer evidence missing</option><option value="reader-expired">Observer evidence expired</option><option value="reader-wrong-tenant">Observer evidence for tenant south</option></optgroup>
+<option value="both-expired">Both records expired</option></select>
+<dl class="terms" aria-live="polite"><dt>Refund cap for capture <code>sale</code></dt><dd id="premise-refund">Supported</dd><dt>Signed export for job <code>job-2</code></dt><dd id="premise-export">Supported</dd></dl>
+<p>Both proofs stay checked in every replay. A signature can verify successfully and still describe the wrong tenant. The validity window includes its start and excludes its expiry. Losing the writer record affects the refund cap alone. Losing the independent-read record affects the signed-export guarantee alone.</p>
+<details><summary>What did the fixture actually observe?</summary><p>Two SQLite connections competed for one capture. The second saw a busy writer, retried, and read the committed balance. The signed-export observer authenticated the producer manifest and hashed a separate downloaded file. The audit signers attest that every writer is covered and that the read path is independent. A reviewer of a deployed system needs evidence for those assertions. The applicability review performs no refund or download.</p></details>
+<p class="source"><a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/project/EXTERNAL-PREMISES.md">Reproduce the controls and inspect the signed records</a></p></section>
 <section class="lesson" id="case-history"><h2>Which decisions relied on a corrected certificate?</h2>
 <p>You review machine releases and batch acceptances. Both teams used the same calibration certificate. The laboratory reports that readings taken from tick 10 up to, but excluding, tick 20 are suspect. Every approval was issued at tick 50. Which decisions do you reopen?</p>
 <p>Start with the time of the reading. Follow each signed approval to the exact measurement it authorized, then to the certificate revision that measurement used.</p>
@@ -235,7 +247,19 @@ python -B examples/report-review/validate_open.py validation/reviewer-open</code
 <p>The current release is a validated proof of concept. Its next adoption tests are an independent reproduction and a second team adding a workflow through a documented extension interface.</p>
 <p class="source"><a href="https://github.com/TriunaLabs/AssuranceLean/blob/main/ROADMAP.md">Maturity milestones and acceptance exercises</a></p></section>
 <footer><a href="#contract">Back to the first lesson</a> · <a href="https://github.com/TriunaLabs/AssuranceLean">Repository and reproduction guides</a></footer></div></div></main>
+<script src="premise-controls.js"></script>
 <script>
+const premiseCase = document.getElementById("premise-case");
+const premiseReasons = {supported: "Supported", missing: "Needs review · evidence missing",
+  expired: "Needs review · validity window ended", wrongTenant: "Needs review · evidence belongs to south"};
+function showPremises() {
+  const pair = premiseControls[premiseCase.value];
+  for (const key of ["refund", "export"]) {
+    document.getElementById("premise-" + key).textContent = premiseReasons[pair[key]];
+  }
+}
+premiseCase.addEventListener("change", showPremises);
+showPremises();
 const cases = {
   good: ["[charge, audit]", "true", "Both rows match the expected identity, payload and order."],
   amount: ["[{ charge with units := 18 }, audit]", "false", "The charge differs from the requested 17 units."],

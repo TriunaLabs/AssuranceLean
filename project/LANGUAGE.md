@@ -58,6 +58,10 @@ The requirement declares its own proposition. Lean checks that the established c
 
 Review the English description and the formal statement together. For example, a system that refuses every refund can still satisfy the cap. The progress condition for an eligible refund and the evidence that every production writer respects the gate are separate claims. The ID and revision are author-supplied metadata. Pin the Git revision to identify the reviewed text. Global ID uniqueness, review signatures and runtime bindings are open work. [Runnable example](../docs/LanguageWalkthrough.lean) · [Positive and negative controls](Tests/LanguageControls.lean)
 
+## Evaluate an external premise
+
+The development branch also supports `assurance_premise` and `assurance_dependency`. A premise declares its subject and observation types, tenant projection and acceptance predicate. A dependency names the external premise and a kernel-checked theorem. The runtime reports whether the scoped evidence supports applying that theorem. [Syntax, controls and trust boundary](EXTERNAL-PREMISES.md)
+
 ## Reuse a proof during discharge
 
 `assurance_search` searches local hypotheses and rules registered with `@[assurance_rule]` to depth eight. A successful search supplies a term to Lean's kernel. `assurance_prove` also introduces premises and decomposes common obligations. Use `#assurance_catalog` to inspect the registered rules, including their types and axiom dependencies. The earlier `assurance_contract` and `assurance_certify` commands are also available. [Proof construction](AssuranceLean/ProofConstruction.lean) · [Rule catalogue](AssuranceLib/Catalog.lean) · [Earlier syntax](AssuranceLean/Syntax.lean)

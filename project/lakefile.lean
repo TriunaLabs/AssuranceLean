@@ -29,3 +29,6 @@ lean_exe observe_signed_export where
 
 lean_exe case_history where
   root := `CaseHistoryGate
+
+lean_exe premise_review where
+  root := `PremiseReview

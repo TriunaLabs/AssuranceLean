@@ -128,4 +128,17 @@ assurance_discharge Circular.MatchRule proof (by intro n; change (_ = _ ↔ n = 
 assurance_discharge Circular.ConflictRule proof (by intro n; simp [Assurance.Observation.evaluate, Circular])
 assurance_establish Circular
 example : Circular.evaluate 999 = .matched := rfl
+
+open AssuranceRuntime.OperationalPremises
+
+-- Evidence for the refund writer cannot inhabit the export observer's evidence type.
+example (_writer : Assurance.PremiseEvidence RefundSubject WriterObservation) :
+    Option (Assurance.PremiseEvidence AssuranceRuntime.ExportProvenance.Subject ReadObservation) := by
+  fail_if_success exact some _writer
+  exact none
+
+/-- error: expected a checked theorem -/
+#guard_msgs in
+assurance_dependency UncheckedPremiseLink on SerializedWriter using pretendSafe
+
 end LanguageControls

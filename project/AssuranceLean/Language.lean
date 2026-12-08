@@ -1,4 +1,5 @@
 import AssuranceLean.LanguageModel
+import AssuranceLean.ExternalPremise
 import Lean.Util.CollectAxioms
 
 set_option warningAsError true
@@ -89,6 +90,20 @@ private def auditAxioms (proofName : Name) : MetaM Unit := do
   for a in axioms do
     unless [`propext, `Quot.sound, `Classical.choice].contains a do
       throwError "{proofName} depends on disallowed axiom {a}"
+
+elab "assurance_premise " n:ident " where " &"scope" " := " s:withPosition(term)
+    &"evidence" " := " e:withPosition(term) &"tenant" " := " tenant:withPosition(term)
+    &"supports" " := " supports:term : command => do
+  let label := quote ((← getCurrNamespace) ++ n.getId).toString
+  elabCommand (← `(def $n : Assurance.ExternalPremise $s $e := ⟨$label, $tenant, $supports⟩))
+
+elab "assurance_dependency " n:ident " on " premise:ident " using " thm:ident : command => do
+  let t ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo thm
+  let .thmInfo _ ← getConstInfo t | throwErrorAt thm "expected a checked theorem"
+  liftTermElabM <| auditAxioms t
+  let label := quote t.toString
+  elabCommand (← `(def $n := Assurance.PremiseDependency.mk $premise $label $thm))
+  liftTermElabM do auditAxioms (← realizeGlobalConstNoOverloadWithInfo n)
 
 /-- Require a theorem of the exact named proposition with the project's standard axiom budget. -/
 private def audit (proofName goal : Name) : MetaM Unit := do

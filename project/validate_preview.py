@@ -22,6 +22,7 @@ def main():
     python = [sys.executable, "-X", "utf8", "-B"]
     checks = [
         ("native", python + ["test.py", "--results", str(output / "native.json")]),
+        ("language-example", ["lake", "env", "lean", "../docs/LanguageWalkthrough.lean"]),
         ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate"]),
         *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
           for module in ("CaseHistory", "ExportProvenance", "Refunds")],

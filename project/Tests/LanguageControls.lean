@@ -14,6 +14,41 @@ assurance_workflow Keep (T : Type) (seed : T) where
 assurance_discharge Keep.Initial proof (by intro T seed; rfl)
 assurance_discharge Keep.Preserves proof (by intro T seed s _ h; exact h)
 assurance_establish Keep
+
+assurance_requirement KeepV1 where
+  id := "REQ-KEEP"
+  revision := "1"
+  description := "Every finite history preserves the initial value."
+  statement := ∀ (T : Type) (seed : T) (actions : List Unit),
+    actions.foldl (fun value _ => value) seed = seed
+
+assurance_trace keepProof from Keep to KeepV1
+example : KeepV1.statement := keepProof
+
+axiom unreviewedText : String
+noncomputable def Unreviewed : Assurance.Requirement := { KeepV1 with description := unreviewedText }
+
+/-- error: LanguageControls.unreviewedProof depends on disallowed axiom LanguageControls.unreviewedText -/
+#guard_msgs in
+assurance_trace unreviewedProof from Keep to Unreviewed
+
+assurance_requirement KeepV2 where
+  id := "REQ-KEEP"
+  revision := "2"
+  description := "Every history contains at least one request."
+  statement := ∀ actions : List Unit, 0 < actions.length
+
+/-- error: requirement LanguageControls.KeepV2 differs from established guarantee LanguageControls.Keep.Safe -/
+#guard_msgs in
+assurance_trace staleLink from Keep to KeepV2
+
+/-- error: expected nonempty requirement text -/
+#guard_msgs in
+assurance_requirement EmptyRevision where
+  id := "REQ-KEEP"
+  revision := " "
+  description := "Missing revision."
+  statement := True
 example : ([()].foldl (Keep Nat 3).transition 3) = 3 := Keep.checked Nat 3 [()]
 
 assurance_workflow Over (cap : Nat) where
@@ -25,6 +60,10 @@ assurance_workflow Over (cap : Nat) where
   host := "One capture."
 
 assurance_discharge Over.Initial proof Nat.zero_le
+
+/-- error: contract LanguageControls.Over has no established theorem -/
+#guard_msgs in
+assurance_trace openLink from Over to KeepV1
 
 -- An initially valid capture of zero is violated by the very first request.
 example : ¬ Over.Preserves := fun keep => Nat.not_succ_le_zero 0 (keep 0 0 1 (Nat.zero_le 0))

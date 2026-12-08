@@ -1,6 +1,6 @@
 # Writing and reviewing an assurance declaration
 
-Import `AssuranceLean` in Lean 4.35.0. A declaration names the model, two proof obligations and a conclusion that follows from both. Authors supply separately checked proofs of the obligations. A reader can inspect the statement before either proof exists.
+Import `AssuranceLean` in Lean 4.35.0. Each workflow, evidence or effects declaration names a model, two proof obligations and a conclusion that follows from both. Authors supply separately checked proofs of the obligations. A reader can inspect the statement before either proof exists.
 
 | Command | Author supplies | Obligations | Established claim |
 | --- | --- | --- | --- |
@@ -38,6 +38,29 @@ lake env lean Tests/LanguageControls.lean
 ```
 
 The last file checks concrete counterexamples to an unbounded refund transition, an always-matched observer and a draft-only tool that also emits a send. It also checks that establishing a workflow with a missing obligation fails and that a custom axiom cannot discharge that obligation.
+
+## Connect a requirement revision to a checked theorem
+
+The development branch adds `assurance_requirement` and `assurance_trace` after the tagged alpha. Here is the requirement that an architect can compare with the refund policy.
+
+```lean
+assurance_requirement RefundLimitV1 where
+  id := "REQ-PAY-014"
+  revision := "1"
+  description := "Total refunds against a capture never exceed its captured amount."
+  statement := ∀ (captured : Nat) (requests : List Request),
+    total (requests.foldl (post captured) []) ≤ captured
+
+assurance_trace refundLimitProof from RefundCap to RefundLimitV1
+```
+
+The requirement declares its own proposition. Lean checks that the established contract's guarantee and that proposition are definitionally equal, then exports `refundLimitProof : RefundLimitV1.statement` under the usual axiom allowlist. Use `#print refundLimitProof` to see the source theorem. An open contract or a changed statement with a different meaning fails the trace check. Logically equivalent statements that require a separate equivalence proof can also fail this first, deliberately narrow check.
+
+Review the English description and the formal statement together. For example, a system that refuses every refund can still satisfy the cap. The progress condition for an eligible refund and the evidence that every production writer respects the gate are separate claims. The ID and revision are author-supplied metadata. Pin the Git revision to identify the reviewed text. Global ID uniqueness, review signatures and runtime bindings are open work. [Runnable example](../docs/LanguageWalkthrough.lean) · [Positive and negative controls](Tests/LanguageControls.lean)
+
+## Reuse a proof during discharge
+
+`assurance_search` searches local hypotheses and rules registered with `@[assurance_rule]` to depth eight. A successful search supplies a term to Lean's kernel. `assurance_prove` also introduces premises and decomposes common obligations. Use `#assurance_catalog` to inspect the registered rules, including their types and axiom dependencies. The earlier `assurance_contract` and `assurance_certify` commands are also available. [Proof construction](AssuranceLean/ProofConstruction.lean) · [Rule catalogue](AssuranceLib/Catalog.lean) · [Earlier syntax](AssuranceLean/Syntax.lean)
 
 ## Critical gaps and how to test them
 

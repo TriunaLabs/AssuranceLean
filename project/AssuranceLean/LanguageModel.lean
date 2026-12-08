@@ -4,6 +4,13 @@ import AssuranceLean.Observation
 set_option warningAsError true
 
 namespace Assurance
+/-- A revision of a human requirement and its independently stated formal claim. -/
+structure Requirement where
+  id : String
+  revision : String
+  description : String
+  statement : Prop
+
 structure Workflow (S A : Type) where
   initial : S
   transition : S → A → S

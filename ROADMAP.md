@@ -4,10 +4,21 @@ The public preview demonstrates three parts of the Design Proof Language project
 
 | Stage | Deliverable | Acceptance exercise |
 | --- | --- | --- |
-| Independent reproduction | The [HTML tutorial](https://triunalabs.github.io/AssuranceLean/), its [runnable Lean exercises](docs/Walkthrough.lean), the receipt viewer and Windows reproduction scripts are available. Repeatable validation in CI on supported platforms remains open. | An engineer outside the project reproduces the rejected payment from a clean checkout, identifies its empty store, and explains which observations the theorem assumes are faithful. |
+| Independent reproduction | The [tagged alpha](https://github.com/TriunaLabs/AssuranceLean/releases/tag/v0.16.0-alpha.1) has a hosted Linux replay, a clean Windows replay and a [reproduction exercise](REPRODUCE.md). | An engineer outside the project reproduces the rejected payment from a clean checkout, identifies its empty store, and explains which observations the theorem assumes are faithful. |
 | Independent extension | A versioned Lake dependency, a typed effect interface for new domains, an adapter conformance suite and a review and deprecation process for shared rules. | A second team adds an effect without changing the core, rejects an incorrect implementation and imports a checked contribution into a separate project. |
 | Operational pilot | Observe completion of an asynchronous render job. Compare the provider’s completion record with independently retrieved output and trusted job expectations. Begin with disposable staging jobs. | A reviewer can trace one completion, one mismatch and one indeterminate result to their evidence. After retries and lost acknowledgements the team can reconcile the outcome before considering enforcement. |
 | Product integration (v0.16) | Expose the obligation, current evidence, decision, counterexample and uncovered effects where a user approves or reviews work. Assign owners for evidence, signing keys, recovery and the adapter. | Measure coverage of eligible effects, unexplained decisions, stale evidence, checking latency and total proof effort including setup and review. Establish operating targets from the pilot. |
+
+## Language work for operational assurance
+
+| Order | Capability | What earns its place in the language |
+| --- | --- | --- |
+| First | Versioned requirements and checked theorem links | The development branch links the refund requirement to an established guarantee and rejects a changed proposition. A reviewer still owns the mapping from business intent to that proposition. The next traceability step is finding unlinked requirements and reporting which reviewed revision a downstream package uses. [Language guide](project/LANGUAGE.md) |
+| Next | Typed external premises and dependencies | Start with the refund adapter's serialized writer and the export observer's independent read. Give each premise a subject, scope and supporting evidence. Withhold an observation, substitute a different tenant, or expire the evidence. The affected operation must report the specific unresolved premise while the theorem remains checked. |
+| Then | Composition and correspondence to real effects | Two separately authored packages should compose without dropping a premise or widening authority. At a real commit boundary compare the recorded effects with an independent observation and expose uncovered paths. Exercise the always-refusing implementation and a lost acknowledgement before introducing general progress or recovery syntax. |
+| After those checks | Inspection and portable receipts | Export one versioned record another tool can read. It should distinguish proof status, premise status, observed effects and outstanding review. Compare its change-impact results with an independent scan before treating coverage as a product metric. |
+
+Scope, freshness and revocation already have concrete examples in AssuranceRuntime. Use them as acceptance cases for typed premises. This sequence gives each proposed command an observable purpose and leaves room to express a property as an ordinary Lean theorem when that suffices.
 
 ## Following shared evidence across workflows
 

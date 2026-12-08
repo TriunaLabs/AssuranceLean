@@ -77,14 +77,24 @@ elab "assurance_effects " n:ident bs:bracketedBinder* " where "
 
 private def rootId (name : Name) := mkIdent (`_root_ ++ name)
 
-/-- Require a theorem of the exact named proposition with the project's standard axiom budget. -/
-private def audit (proofName goal : Name) : MetaM Unit := do
-  let .thmInfo info ← getConstInfo proofName | throwError "{proofName} must be a theorem"
-  unless info.type == mkConst goal do throwError "{proofName} must prove {goal}"
+elab "assurance_requirement " n:ident " where " &"id" " := " id:str
+    &"revision" " := " rev:str &"description" " := " desc:str
+    &"statement" " := " claim:term : command => do
+  for field in [id, rev, desc] do
+    if field.getString.trimAscii.isEmpty then throwErrorAt field "expected nonempty requirement text"
+  elabCommand (← `(def $n : Assurance.Requirement := ⟨$id, $rev, $desc, $claim⟩))
+
+private def auditAxioms (proofName : Name) : MetaM Unit := do
   let axioms ← collectAxioms proofName
   for a in axioms do
     unless [`propext, `Quot.sound, `Classical.choice].contains a do
       throwError "{proofName} depends on disallowed axiom {a}"
+
+/-- Require a theorem of the exact named proposition with the project's standard axiom budget. -/
+private def audit (proofName goal : Name) : MetaM Unit := do
+  let .thmInfo info ← getConstInfo proofName | throwError "{proofName} must be a theorem"
+  unless info.type == mkConst goal do throwError "{proofName} must prove {goal}"
+  auditAxioms proofName
 
 elab "assurance_discharge " target:ident " proof " p:term : command => do
   let goal ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo target
@@ -111,6 +121,21 @@ elab "assurance_establish " target:ident : command => do
   elabCommand (← `(theorem $(rootId name) : $(mkIdent c) :=
     $(mkIdent (n ++ `derive)) $(mkIdent (a ++ `checked)) $(mkIdent (b ++ `checked))))
   liftTermElabM <| audit name c
+
+/-- Link an established guarantee to the exact formal statement of a named requirement. -/
+elab "assurance_trace " link:ident " from " model:ident " to " req:ident : command => do
+  let n ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo model
+  let (_, _, guarantee) ← liftTermElabM <| goals n
+  let checked := n ++ `checked
+  unless (← getEnv).contains checked do throwErrorAt model "contract {n} has no established theorem"
+  liftTermElabM do
+    audit checked guarantee
+    let requirement ← realizeGlobalConstNoOverloadWithInfo req
+    let claim ← mkAppM ``Assurance.Requirement.statement #[← mkConstWithFreshMVarLevels requirement]
+    unless ← isDefEq (mkConst guarantee) claim do
+      throwErrorAt req "requirement {requirement} differs from established guarantee {guarantee}"
+  elabCommand (← `(theorem $link : Assurance.Requirement.statement $req := $(rootId checked)))
+  liftTermElabM do auditAxioms (← realizeGlobalConstNoOverloadWithInfo link)
 
 private def explainStatement (model : Name) (statement : Expr) : MetaM Expr := do
   let families := [`Assurance.Workflow, `Assurance.Observation, `Assurance.EffectProgram,

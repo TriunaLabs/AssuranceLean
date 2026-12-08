@@ -20,6 +20,33 @@ assurance_discharge RefundCap.Preserves proof (by
   exact refund_step_within captured ledger request within)
 assurance_establish RefundCap
 
+assurance_requirement RefundLimitV1 where
+  id := "REQ-PAY-014"
+  revision := "1"
+  description := "Total refunds against a capture never exceed its captured amount."
+  statement := ∀ (captured : Nat) (requests : List Request),
+    total (requests.foldl (post captured) []) ≤ captured
+
+assurance_trace refundLimitProof from RefundCap to RefundLimitV1
+#print refundLimitProof
+
+assurance_requirement StrictRefundLimit where
+  id := "REQ-PAY-014"
+  revision := "2-proposed"
+  description := "Every capture must retain a positive unrefunded balance."
+  statement := ∀ (captured : Nat) (requests : List Request),
+    total (requests.foldl (post captured) []) < captured
+
+/-- error: requirement LanguageWalkthrough.StrictRefundLimit differs from established guarantee LanguageWalkthrough.RefundCap.Safe -/
+#guard_msgs in
+assurance_trace strictLimitProof from RefundCap to StrictRefundLimit
+
+-- One unit captured and one unit refunded consumes the entire balance.
+example : ¬ StrictRefundLimit.statement := by
+  intro strict
+  have impossible := strict 1 [⟨"one", 1⟩]
+  exact (by decide : ¬ total ([⟨"one", 1⟩].foldl (post 1) []) < 1) impossible
+
 example (cap : Nat) (requests : List Request) : total (requests.foldl (post cap) []) ≤ cap :=
   RefundCap.checked cap requests
 

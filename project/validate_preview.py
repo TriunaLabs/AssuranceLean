@@ -23,7 +23,7 @@ def main():
     checks = [
         ("native", python + ["test.py", "--results", str(output / "native.json")]),
         ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate"]),
-        *[(module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
+        *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
           for module in ("CaseHistory", "ExportProvenance", "Refunds")],
         ("refunds", python + ["../examples/partial-refunds/validate.py"]),
         ("exports", python + ["runtime/test_signed_export.py"]),

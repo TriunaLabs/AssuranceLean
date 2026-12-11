@@ -50,7 +50,7 @@ def rows(db, capture):
 
 
 @contextmanager
-def posting(db, capture, key, units, recorder):
+def posting(db, capture, key, units, recorder=None):
     # Acquire the writer before the balance read. Keep it until the approved row commits.
     db.execute("BEGIN IMMEDIATE")
     try:
@@ -65,19 +65,21 @@ def posting(db, capture, key, units, recorder):
             db.execute("INSERT INTO refund VALUES (?, ?, ?)", (capture, key, units))
         before = sum(row["units"] for row in ledger)
         after = sum(row["units"] for row in rows(db, capture))
-        sequence, = db.execute("""INSERT INTO posting_sequence VALUES (?, 1)
-            ON CONFLICT(capture) DO UPDATE SET sequence = sequence + 1 RETURNING sequence""",
-                               (capture,)).fetchone()
-        database = db.execute("PRAGMA database_list").fetchone()[2]
+        if recorder is not None:
+            sequence, = db.execute("""INSERT INTO posting_sequence VALUES (?, 1)
+                ON CONFLICT(capture) DO UPDATE SET sequence = sequence + 1 RETURNING sequence""",
+                                   (capture,)).fetchone()
+            database = db.execute("PRAGMA database_list").fetchone()[2]
         yield dict(id=key, units=units, decision=decision, before=before, after=after)
         db.commit()
     except BaseException:
         db.rollback()
         raise
-    recorder.record(database, sequence, envelope, decision, dict(capture=capture, before=before, after=after))
+    if recorder is not None:
+        recorder.record(database, sequence, envelope, decision, dict(capture=capture, before=before, after=after))
 
 
-def submit(db, capture, key, units, recorder):
+def submit(db, capture, key, units, recorder=None):
     with posting(db, capture, key, units, recorder) as receipt:
         pass
     return receipt
@@ -92,7 +94,7 @@ def snapshot(path, capture="sale"):
     return dict(captured=captured, rows=persisted, total=total, remaining=captured-total)
 
 
-def race(path, first, second, second_verdict, recorder):
+def race(path, first, second, second_verdict, recorder=None):
     init(path)
     with closing(connect(path)) as db:
         seed = submit(db, "sale", "earlier", 60, recorder)
@@ -119,7 +121,8 @@ def race(path, first, second, second_verdict, recorder):
             else:
                 raise ValueError("Second writer entered before the first committed")
             busy.set()
-            require(observed.wait(20), "Independent reader did not finish observing the winning commit")
+            if recorder is not None:
+                require(observed.wait(20), "Independent reader did not finish observing the winning commit")
             db.execute("PRAGMA busy_timeout = 10000")
             return contention, submit(db, "sale", *second, recorder)
 
@@ -138,7 +141,7 @@ def race(path, first, second, second_verdict, recorder):
                 final=final)
 
 
-def boundaries(path, recorder):
+def boundaries(path, recorder=None):
     init(path)
     cases = [
         ("sale", "part", 60, "book", 60),

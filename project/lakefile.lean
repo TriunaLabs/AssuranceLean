@@ -23,6 +23,7 @@ lean_exe adapter_check where
 
 lean_exe refund_gate where
   root := `RefundGate
+  moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]
 
 lean_exe refund_receipt_info where
   root := `RefundReceiptInfo

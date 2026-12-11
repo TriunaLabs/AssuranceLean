@@ -1,4 +1,5 @@
 import AssuranceLean
+import AssuranceRuntime.RefundRequirement
 
 set_option warningAsError true
 namespace LanguageWalkthrough
@@ -19,13 +20,6 @@ assurance_discharge RefundCap.Preserves proof (by
   intro captured ledger request within
   exact refund_step_within captured ledger request within)
 assurance_establish RefundCap
-
-assurance_requirement RefundLimitV1 where
-  id := "REQ-PAY-014"
-  revision := "1"
-  description := "Total refunds against a capture never exceed its captured amount."
-  statement := ∀ (captured : Nat) (requests : List Request),
-    total (requests.foldl (post captured) []) ≤ captured
 
 assurance_trace refundLimitProof from RefundCap to RefundLimitV1
 #print refundLimitProof

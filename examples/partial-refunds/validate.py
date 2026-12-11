@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 from threading import Event
 
@@ -14,6 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "project"
 GATE = PROJECT / ".lake/build/bin" / ("refund_gate.exe" if os.name == "nt" else "refund_gate")
 EVIDENCE = ROOT / "docs/refund-controls.js"
+sys.path.insert(0, str(PROJECT / "runtime"))
+from refund_receipt import RefundReceipts
+from refund_metadata import emission_metadata
+from records import read
+from verify_receipt import verify
 
 
 def require(condition, message):
@@ -34,6 +40,7 @@ def init(path):
             CREATE TABLE refund (capture TEXT NOT NULL REFERENCES capture(id), id TEXT NOT NULL,
                 units INTEGER NOT NULL CHECK(units > 0), PRIMARY KEY(capture, id)) STRICT;
             INSERT INTO capture VALUES ('sale', 100), ('other', 20);
+            CREATE TABLE posting_sequence (capture TEXT PRIMARY KEY, sequence INTEGER NOT NULL) STRICT;
         """)
 
 
@@ -43,7 +50,7 @@ def rows(db, capture):
 
 
 @contextmanager
-def posting(db, capture, key, units):
+def posting(db, capture, key, units, recorder):
     # Acquire the writer before the balance read. Keep it until the approved row commits.
     db.execute("BEGIN IMMEDIATE")
     try:
@@ -58,15 +65,20 @@ def posting(db, capture, key, units):
             db.execute("INSERT INTO refund VALUES (?, ?, ?)", (capture, key, units))
         before = sum(row["units"] for row in ledger)
         after = sum(row["units"] for row in rows(db, capture))
+        sequence, = db.execute("""INSERT INTO posting_sequence VALUES (?, 1)
+            ON CONFLICT(capture) DO UPDATE SET sequence = sequence + 1 RETURNING sequence""",
+                               (capture,)).fetchone()
+        database = db.execute("PRAGMA database_list").fetchone()[2]
         yield dict(id=key, units=units, decision=decision, before=before, after=after)
         db.commit()
     except BaseException:
         db.rollback()
         raise
+    recorder.record(database, sequence, envelope, decision, dict(capture=capture, before=before, after=after))
 
 
-def submit(db, capture, key, units):
-    with posting(db, capture, key, units) as receipt:
+def submit(db, capture, key, units, recorder):
+    with posting(db, capture, key, units, recorder) as receipt:
         pass
     return receipt
 
@@ -80,25 +92,26 @@ def snapshot(path, capture="sale"):
     return dict(captured=captured, rows=persisted, total=total, remaining=captured-total)
 
 
-def race(path, first, second, second_verdict):
+def race(path, first, second, second_verdict, recorder):
     init(path)
     with closing(connect(path)) as db:
-        seed = submit(db, "sale", "earlier", 60)
+        seed = submit(db, "sale", "earlier", 60, recorder)
     require(seed["decision"] == "book", "Opening refund was refused")
-    held, busy = Event(), Event()
+    held, busy, observed = Event(), Event(), Event()
 
     def winner():
         with closing(connect(path)) as db:
-            with posting(db, "sale", *first) as receipt:
+            with posting(db, "sale", *first, recorder) as receipt:
                 held.set()
                 require(busy.wait(10), "Second connection never observed the held writer")
+            observed.set()
             return receipt
 
     def contender():
         require(held.wait(10), "First connection never acquired the writer")
         with closing(connect(path, timeout=0)) as db:
             try:
-                submit(db, "sale", *second)
+                submit(db, "sale", *second, recorder)
             except sqlite3.OperationalError as exc:
                 if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
                     raise
@@ -106,8 +119,9 @@ def race(path, first, second, second_verdict):
             else:
                 raise ValueError("Second writer entered before the first committed")
             busy.set()
+            require(observed.wait(20), "Independent reader did not finish observing the winning commit")
             db.execute("PRAGMA busy_timeout = 10000")
-            return contention, submit(db, "sale", *second)
+            return contention, submit(db, "sale", *second, recorder)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         one = pool.submit(winner)
@@ -124,7 +138,7 @@ def race(path, first, second, second_verdict):
                 final=final)
 
 
-def boundaries(path):
+def boundaries(path, recorder):
     init(path)
     cases = [
         ("sale", "part", 60, "book", 60),
@@ -139,7 +153,7 @@ def boundaries(path):
     receipts = []
     with closing(connect(path)) as db:
         for capture, key, units, expected, total in cases:
-            receipt = submit(db, capture, key, units)
+            receipt = submit(db, capture, key, units, recorder)
             require((receipt["decision"], receipt["after"]) == (expected, total), str(receipt))
             receipts.append(dict(capture=capture, **receipt))
     sale, other = snapshot(path), snapshot(path, "other")
@@ -151,17 +165,24 @@ def boundaries(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update", action="store_true", help="replace the tutorial snapshot")
+    parser.add_argument("--receipts", type=Path, help="fresh directory for signed receipts and public roots")
     args = parser.parse_args()
     subprocess.run(["lake", "build", "refund_gate"], cwd=PROJECT, check=True)
     subprocess.run(["lake", "env", "lean", "Tests/Refunds.lean"], cwd=PROJECT, check=True)
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
+        recorder = RefundReceipts(args.receipts or tmp / "receipts", emission_metadata())
         data = dict(races={
-            "aFirst": race(tmp / "a.db", ("A", 35), ("B", 25), "refuse"),
-            "bFirst": race(tmp / "b.db", ("B", 25), ("A", 35), "refuse"),
-            "bothFit": race(tmp / "both.db", ("A", 25), ("B", 15), "book"),
-            "sameId": race(tmp / "retry.db", ("A", 35), ("A", 35), "replay"),
-        }, boundaries=boundaries(tmp / "controls.db"))
+            "aFirst": race(tmp / "a.db", ("A", 35), ("B", 25), "refuse", recorder),
+            "bFirst": race(tmp / "b.db", ("B", 25), ("A", 35), "refuse", recorder),
+            "bothFit": race(tmp / "both.db", ("A", 25), ("B", 15), "book", recorder),
+            "sameId": race(tmp / "retry.db", ("A", 35), ("A", 35), "replay", recorder),
+        }, boundaries=boundaries(tmp / "controls.db", recorder))
+        packets = [p for p in recorder.directory.glob("*.json") if p.name != "roots.json"]
+        require(len(packets) == 20, "expected one receipt for each completed request")
+        for packet in packets:
+            result = verify(read(packet), recorder.roots, GATE)
+            require(result["verdict"] == "verified", str(result))
     rendered = "// Generated by examples/partial-refunds/validate.py\nconst refundControls = " + json.dumps(
         data, indent=2) + ";\n"
     if args.update:

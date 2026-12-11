@@ -26,7 +26,8 @@ def main():
         ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate", "premise_review"]),
         *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
           for module in ("CaseHistory", "ExportProvenance", "Refunds", "OperationalPremises")],
-        ("refunds", python + ["../examples/partial-refunds/validate.py"]),
+        ("refunds", python + ["../examples/partial-refunds/validate.py", "--receipts", str(output / "refunds")]),
+        ("receipts", python + ["runtime/test_refund_receipt.py"]),
         ("exports", python + ["runtime/test_signed_export.py"]),
         ("premises", python + ["runtime/demo_premises.py", str(output / "premises")]),
         ("composition", python + ["../examples/contract-composition/validate.py"]),

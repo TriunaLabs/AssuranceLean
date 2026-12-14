@@ -81,6 +81,7 @@ elab "assurance_requirement " n:ident " for " impl:term:max " on " input:term:ma
     &"statement" " := " claim:term : command => do
   checkText [id, rev, desc]
   elabCommand (← `(def $n : Assurance.RequirementRule $impl $input := ⟨$id, $rev, $desc, $claim⟩))
+  recordCoverage n .rule
 
 private def obligations (n : Ident) (family : Name) (fields : List Name) : CommandElabM Unit := do
   for field in fields do
@@ -94,6 +95,7 @@ elab "assurance_requirement_set " n:ident " for " impl:term:max " on " input:ter
   elabCommand (← `(def $n : Assurance.RequirementSet $impl $input :=
     ⟨$id, $rev, [$rs,*], by decide, by decide⟩))
   obligations n `Assurance.RequirementSet [`Feasible, `Conflict, `MinimalConflict]
+  recordCoverage n .bundle
 
 elab "assurance_assessment " n:ident " of " bundle:ident " using " candidate:term:max " where "
     &"scenario" " := " x:withPosition(term) &"applies" " := " applies:withPosition(term)
@@ -101,8 +103,9 @@ elab "assurance_assessment " n:ident " of " bundle:ident " using " candidate:ter
   elabCommand (← `(def $n : Assurance.RequirementAssessment $bundle :=
     ⟨$candidate, $x, $applies, $succeeds⟩))
   obligations n `Assurance.RequirementAssessment [`Meets, `Fails, `Applicable, `Progress, `ConflictAt]
+  recordCoverage n .assessment
 
-private def evidence (obj : Expr) (family field : Name) : MetaM (Option Name) := do
+def evidence (obj : Expr) (family field : Name) : MetaM (Option Name) := do
   let goal := obj.constName! ++ field
   let proofName := goal ++ `checked
   unless (← getEnv).contains proofName do return none
@@ -116,7 +119,7 @@ private def conclusion (choices : List (String × Option Name)) : String := Id.r
     if let some p := proof? then return s!"{label} by {p}"
   return "UNRESOLVED"
 
-private def literalField (projection : Name) (obj : Expr) : MetaM String := do
+def literalField (projection : Name) (obj : Expr) : MetaM String := do
   let some value := getStringValue? (← whnf (← mkAppM projection #[obj]))
     | throwError "expected literal revision metadata"
   return value

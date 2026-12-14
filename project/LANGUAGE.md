@@ -100,6 +100,31 @@ A search can return one conflicting subset even when several exist. A failed pro
 
 `Assurance.RequirementSet.changes Baseline Proposed` compares member IDs and revision labels. Here it reports only `CALIBRATION@1 → CALIBRATION@2`. Each set requires at least one member and distinct member IDs. Authors assign revisions and pin the reviewed predicates in source control. The proofs cover the Lean implementation and its declared input domain.
 
+## Inspect requirement coverage
+
+From `project/`, build the libraries and run the local report. The default scope combines the refund walkthrough, allocator and outbound tool examples with their imported declarations. Choose a fresh filename for each saved report.
+
+```sh
+lake build
+python -B requirement_coverage.py --output coverage.json
+python -B requirement_coverage.py --expect REQ-PAY-014@2-proposed --expect CALIBRATION@2 --output proposed.json
+python -B requirement_coverage.py Tests/CoverageControls.lean --expect-effect CoverageControls.Delivery --strict
+```
+
+Pass one or more Lean files to select a different scope. Use distinct module filenames and build their library dependencies first. The command compiles the selected files into a temporary directory, imports them together and asks Lean for the registered declarations. In a Lean file importing `AssuranceLean`, `#assurance_coverage` prints the underlying inventory at the current point. The JSON report adds assessments and gaps. It records fully qualified names, contract obligations, implementation expressions, direct constant references, host premises and checked proof names.
+
+| Finding | How to interpret it |
+| --- | --- |
+| Covered revision | A checked `assurance_trace` links a contract to that declaration, or one assessed implementation proves `Meets` for a set containing it. Each revision counts once. |
+| Unproved revision | No qualifying implementation proof is registered in scope. An ordinary standalone theorem needs an explicit link to appear in this count. |
+| Stale link | The checked evidence is for a revision other than the one selected by `--expect`. Revision labels have no implicit order. Each old proof keeps its original scope. |
+| Failed or conflicting assessment | See `assessments` for the implementation and theorem, then `sets` for the member declarations. A failed joint assessment does not identify an individually failed member. |
+| Uncovered effect | A declared `assurance_effects` contract has open obligations, lacks a requirement link, or misses a requested revision. `--expect-effect` additionally detects an absent contract by its fully qualified name. |
+
+The default examples cover four of six revisions. Selecting the proposed revisions exposes the two older proof links. `LLMToolContract.Outbound` has a checked certificate and lacks a versioned requirement link. A complete internal control links the delivery contract and checks for zero gaps. The report covers the declared models. Identifying additional service calls or writers outside those models requires an independently maintained effect inventory.
+
+The CLI exits 0 after a successful inspection, 1 under `--strict` when there are gaps or no requirements, and 2 for input or inspection errors. A strict run checks the whole selected scope, including historical and intentionally failing examples. Avoid assigning one ID and revision to multiple declarations. The inspector rejects that ambiguity.
+
 ## Evaluate an external premise
 
 The development branch also supports `assurance_premise` and `assurance_dependency`. A premise declares its subject and observation types, tenant projection and acceptance predicate. A dependency names the external premise and a kernel-checked theorem. The runtime reports whether the scoped evidence supports applying that theorem. [Syntax, controls and trust boundary](EXTERNAL-PREMISES.md)

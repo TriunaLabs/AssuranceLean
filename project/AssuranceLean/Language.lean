@@ -6,6 +6,25 @@ set_option warningAsError true
 open Lean Elab Command Meta
 namespace Assurance.Language
 
+/-- Persist declaration identities across module imports. Proof status is read at inspection time. -/
+inductive CoverageEntry where
+  | requirement (name : Name)
+  | rule (name : Name)
+  | bundle (name : Name)
+  | assessment (name : Name)
+  | contract (name family : Name)
+  | trace (name model requirement : Name)
+
+initialize coverageEntries : SimplePersistentEnvExtension CoverageEntry (Array CoverageEntry) ←
+  registerSimplePersistentEnvExtension {
+    addImportedFn := fun entries => entries.flatten
+    addEntryFn := Array.push
+  }
+
+def recordCoverage (decl : Ident) (entry : Name → CoverageEntry) : CommandElabM Unit := do
+  let name ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo decl
+  modifyEnv (coverageEntries.addEntry · (entry name))
+
 private def child (id : Ident) (suffix : Name) : Ident :=
   mkIdentFrom id (id.getId ++ suffix)
 
@@ -44,6 +63,7 @@ private def declareCase (n : Ident) (xs : Array Ident) (types : Array Term)
   elabCommand (← `(theorem $derivation ($ha : $goalA) ($hb : $goalB) : $goalC := $body))
   let premise := child n `hostPremise
   elabCommand (← `(def $premise : String := $host))
+  recordCoverage n (.contract · family)
 
 private def parameters (bs : Array (TSyntax `Lean.Parser.Term.bracketedBinder)) :
     CommandElabM (Array Ident × Array Term) := do
@@ -84,8 +104,9 @@ elab "assurance_requirement " n:ident " where " &"id" " := " id:str
   for field in [id, rev, desc] do
     if field.getString.trimAscii.isEmpty then throwErrorAt field "expected nonempty requirement text"
   elabCommand (← `(def $n : Assurance.Requirement := ⟨$id, $rev, $desc, $claim⟩))
+  recordCoverage n .requirement
 
-private def auditAxioms (proofName : Name) : MetaM Unit := do
+def auditAxioms (proofName : Name) : MetaM Unit := do
   let axioms ← collectAxioms proofName
   for a in axioms do
     unless [`propext, `Quot.sound, `Classical.choice].contains a do
@@ -118,7 +139,7 @@ elab "assurance_discharge " target:ident " proof " p:term : command => do
   liftTermElabM <| auditNamedProof name goal
 
 /-- Read the actual premises and conclusion from the generated derivation's type. -/
-private def goals (n : Name) : MetaM (Name × Name × Name) := do
+def goals (n : Name) : MetaM (Name × Name × Name) := do
   let info ← getConstInfo (n ++ `derive)
   forallTelescope info.type fun args result => do
     let #[a,b] := args | throwError "{n} requires a two-premise assurance derivation"
@@ -143,14 +164,15 @@ elab "assurance_trace " link:ident " from " model:ident " to " req:ident : comma
   let (_, _, guarantee) ← liftTermElabM <| goals n
   let checked := n ++ `checked
   unless (← getEnv).contains checked do throwErrorAt model "contract {n} has no established theorem"
+  let requirement ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo req
   liftTermElabM do
     auditNamedProof checked guarantee
-    let requirement ← realizeGlobalConstNoOverloadWithInfo req
     let claim ← mkAppM ``Assurance.Requirement.statement #[← mkConstWithFreshMVarLevels requirement]
     unless ← isDefEq (mkConst guarantee) claim do
       throwErrorAt req "requirement {requirement} differs from established guarantee {guarantee}"
   elabCommand (← `(theorem $link : Assurance.Requirement.statement $req := $(rootId checked)))
   liftTermElabM do auditAxioms (← realizeGlobalConstNoOverloadWithInfo link)
+  recordCoverage link (.trace · n requirement)
 
 private def explainStatement (model : Name) (statement : Expr) : MetaM Expr := do
   let families := [`Assurance.Workflow, `Assurance.Observation, `Assurance.EffectProgram,

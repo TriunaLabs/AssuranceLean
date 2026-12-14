@@ -2,6 +2,8 @@
 
 The public preview demonstrates three parts of the Design Proof Language project together. AssuranceLean expresses a contract and checks its proof. AssuranceLib lets a second developer or agent discover and reuse that proof under its stated premises. AssuranceRuntime decides whether the current artifact, tenant, policy, time and evidence authorize an effect, and checks the observed result. The payment receipts illustrate where each claim ends. [Receipt explorer](examples/payment-receipts/index.html) · [Adapter assumptions](project/ADAPTERS.md)
 
+Development currently uses internal implementations, automated controls and local replay. Independent reproduction and extension exercises follow completion of the tooling.
+
 | Stage | Deliverable | Acceptance exercise |
 | --- | --- | --- |
 | Independent reproduction | The [tagged alpha](https://github.com/TriunaLabs/AssuranceLean/releases/tag/v0.16.0-alpha.1) has a hosted Linux replay, a clean Windows replay and a [reproduction exercise](REPRODUCE.md). | An engineer outside the project reproduces the rejected payment from a clean checkout, identifies its empty store, and explains which observations the theorem assumes are faithful. |
@@ -13,7 +15,7 @@ The public preview demonstrates three parts of the Design Proof Language project
 
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
-| First | Versioned requirements and checked theorem links | The development branch links the refund requirement to an established guarantee and rejects a changed proposition. A reviewer still owns the mapping from business intent to that proposition. The next traceability step is finding unlinked requirements and reporting which reviewed revision a downstream package uses. [Language guide](project/LANGUAGE.md) |
+| Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |
 | Demonstrated on two adapters | Typed external premises and dependencies | The [refund and export replay](project/EXTERNAL-PREMISES.md) identifies the affected guarantee and reason when a signed record is missing, expired or scoped to another tenant. A product pilot still needs independent evidence of writer coverage and consumer-path independence. |
 | Demonstrated for a report handoff | Composition and correspondence to real effects | The [issuer and reviewer packages](examples/contract-composition/README.md) compose under an explicit proof, with controls for a dropped premise and excess authority. A product pilot still needs to establish mediation at the real read or commit boundary, account for uncovered paths, and exercise recovery after a lost acknowledgement. |
 | After those checks | Inspection and portable receipts | Export one versioned record another tool can read. It should distinguish proof status, premise status, observed effects and outstanding review. Compare its change-impact results with an independent scan before treating coverage as a product metric. |
@@ -55,4 +57,4 @@ The public examples use synthetic inputs and generic interfaces. A product team 
 - A release operator could follow a prepared rollout through revocation to its final decision and see why an unrelated payment remained authorized. The signed inputs and decisions already come from the [live runtime example](project/runtime/demo_live.py).
 - A Lean developer could select a goal, inspect the proposed rule and missing hypotheses, then export a checked proof or inspect a counterexample. The [agent workflow](project/AGENT-PROOFS.md) supplies the receipts and reusable module.
 
-The next independent milestones are outside reproduction and a workflow contributed by a second team. Broader operational coverage and production readiness remain open.
+The remaining internal milestones include change impact across proof and runtime evidence, recovery after lost acknowledgements and integration into product review workflows. Broader operational coverage and production readiness remain open.

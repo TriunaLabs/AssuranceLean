@@ -2,6 +2,7 @@ import AssuranceLean.Core
 import AssuranceLean.Syntax
 import AssuranceLean.Language
 import AssuranceLean.RequirementSets
+import AssuranceLean.Coverage
 import AssuranceLean.Evidence
 import AssuranceLean.Payment
 import AssuranceLean.PaymentWorkflow

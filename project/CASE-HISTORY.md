@@ -46,6 +46,23 @@ python -B runtime/case_history.py ../validation/calibration-replay/history.sqlit
 
 **Two clocks answer different questions.** Tick 10 is the effective time of the machine measurement. Ledger sequence 8 is when reviewers learned of the correction. At sequence 1 the machine decision was supported. At sequence 8 the same original decision needs review. Both explanations authenticate the original documents again, rerun the pinned executable with the notices known at the decision, and return the original checks, evidence bodies and signer IDs. The later view adds the correction and its reason. The certificate was checked at measurement time, and the approval at decision time.
 
+## Record a review and inspect the open decisions
+
+Each notice opens a separate review for every accepted decision returned by its impact query. At sequence 12, the withdrawal has four open decisions. At sequence 13, the fixture reviewer upholds `machine-10` for the interval correction. At sequence 14, the reviewer sets that same release aside for the withdrawal. The withdrawal then has three open decisions, `batch-19`, `machine-09` and `batch-20`. The interval still has one, `batch-19`. The replay saves both queues in `review-queues.json`.
+
+From `project/`, compare the earlier withdrawal queue with the current one, inspect the interval queue, and retry the withdrawal disposition.
+
+```sh
+python -B runtime/case_history.py ../validation/calibration-replay/history.sqlite ../validation/calibration-replay/roots.json reviews north withdrawal --as-of 13
+python -B runtime/case_history.py ../validation/calibration-replay/history.sqlite ../validation/calibration-replay/roots.json reviews north withdrawal
+python -B runtime/case_history.py ../validation/calibration-replay/history.sqlite ../validation/calibration-replay/roots.json reviews north interval
+python -B runtime/case_history.py ../validation/calibration-replay/history.sqlite ../validation/calibration-replay/roots.json disposition north ../validation/calibration-replay/north-review-withdrawal-machine-10.json
+```
+
+This pilot authorizes the tenant’s existing approval issuer to sign a DSSE envelope of type `application/vnd.assurance.case.disposition.v1+json`. Its payload carries `tenant`, the `notice` and `decision` IDs, their `noticeHash` and `decisionHash`, an `outcome` of `upheld` or `setAside`, and a short `reason`. Both hashes cover the complete packets in the ledger using its canonical JSON encoding. The first valid disposition is final for that tenant, notice and decision. An exact retry returns its original receipt. The queue shows the signer, reason and ledger sequence, and supports historical reads through `--as-of`.
+
+Lean determines membership in the affected set. The runtime records the issuer’s judgment as a separate event. `explain` continues to show the original acceptance and subsequent evidence corrections. Any physical hold, release or recall requires action in the operational system.
+
 ## What Lean checks and what the replay checks
 
 [CaseHistory.lean](AssuranceRuntime/CaseHistory.lean) proves that a receipt is returned exactly when it is among the supplied receipts, precedes or equals the supplied cutoff, belongs to the same tenant, and contains a recorded use of the revision inside the correction interval. It also proves that a later notice preserves an earlier view of applicable notices. [CaseHistoryGate.lean](CaseHistoryGate.lean) executes those definitions and constructs the dependency paths for the two fixture policies.

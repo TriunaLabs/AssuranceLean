@@ -19,6 +19,62 @@ def fingerprint(packet):
     return digest(encode(packet))
 
 
+def exercise_reviews(out, ledger, sign, cli, rejects):
+    def packet(notice, decision, outcome, reason, role="issuer", **overrides):
+        _, n, _ = ledger.event("correction", "north", notice)
+        _, d, _ = ledger.event("decision", "north", decision)
+        body = dict(notice=notice, decision=decision, noticeHash=fingerprint(n), decisionHash=fingerprint(d),
+                    outcome=outcome, reason=reason)
+        return sign("north", role, "disposition", **(body | overrides))
+
+    def submit(name, signed):
+        path = out / f"north-review-{name}.json"
+        write(path, signed)
+        return cli("disposition", "north", path)
+
+    def open_ids(response):
+        return [r["decision"] for r in response["reviews"] if r["status"] == "open"]
+
+    before = ledger.horizon()
+    interval = cli("reviews", "north", "interval")
+    withdrawal = cli("reviews", "north", "withdrawal")
+    require(open_ids(interval) == ["machine-10", "batch-19"] and interval["openCount"] == 2, "interval queue")
+    require(withdrawal["openCount"] == 4, "withdrawal queue")
+    require(cli("reviews", "north", "withdrawal", "--as-of", before - 1)["status"] == "notRecorded",
+            "future notice visible")
+    require(cli("reviews", "south", "interval")["status"] == "notRecorded", "cross-tenant queue")
+
+    args = ("interval", "machine-10", "upheld", "Fixture reviewer accepted a repeat measurement.")
+    signed = packet(*args)
+    for invalid, error in [(packet(*args, role="ci"), VerificationError),
+                           (packet(*args, noticeHash="0" * 64), ValueError),
+                           (packet(*args, decisionHash="0" * 64), ValueError),
+                           (packet("interval", "machine-09", "upheld", "Outside the interval"), ValueError),
+                           (packet("interval", "out-of-range", "setAside", "Already refused"), ValueError)]:
+        rejects(lambda: ledger.record("disposition", "north", invalid), error, "invalid disposition accepted")
+    rejects(lambda: ledger.record("disposition", "south", signed), VerificationError, "cross-tenant disposition")
+    original = cli("explain", "north", "machine-10")["original"]
+    receipt = submit("interval-machine-10", signed)
+    require(ledger.record("disposition", "north", signed) == receipt and ledger.horizon() == before + 1,
+            "disposition retry changed history")
+    conflict = packet("interval", "machine-10", "setAside", "Conflicting final disposition")
+    rejects(lambda: ledger.record("disposition", "north", conflict), ValueError, "conflicting disposition")
+    remaining = cli("reviews", "north", "interval")
+    require(open_ids(remaining) == ["batch-19"] and remaining["reviews"][0]["disposition"] == receipt
+            and remaining["noticeHash"] == receipt["noticeHash"]
+            and remaining["reviews"][0]["decisionHash"] == receipt["decisionHash"],
+            "review receipt missing from interval queue")
+    require(cli("reviews", "north", "interval", "--as-of", before) == interval, "historical queue changed")
+    require(open_ids(cli("reviews", "north", "withdrawal")) == open_ids(withdrawal), "notice scopes mixed")
+    second = submit("withdrawal-machine-10", packet("withdrawal", "machine-10", "setAside",
+                                                   "Fixture reviewer set the release aside after withdrawal."))
+    after = cli("reviews", "north", "withdrawal")
+    require(after["openCount"] == 3 and open_ids(after) == ["batch-19", "machine-09", "batch-20"]
+            and after["reviews"][0]["disposition"] == second, "withdrawal queue")
+    require(cli("explain", "north", "machine-10")["original"] == original, "review rewrote acceptance")
+    write(out / "review-queues.json", dict(interval=remaining, withdrawal=after))
+
+
 def run(out):
     out.mkdir(parents=True, exist_ok=False)
     keys = {tenant: {role: CryptoSigner.generate_ed25519() for role in ("service", "issuer", "ci", "authority")}
@@ -168,6 +224,7 @@ def run(out):
         history = cli("explain", "north", "machine-10", "--as-of", first_seq)
         require([c["id"] for c in history["corrections"]] == ["interval"], "later knowledge leaked")
         write(out / "historical-explanation.json", history)
+        exercise_reviews(out, ledger, sign, cli, rejects)
         summary = dict(policy=POLICY, intervalSequence=first_seq, withdrawalSequence=full["sequence"],
                        intervalAffected=[r["id"] for r in interval], withdrawalAffected=[r["id"] for r in withdrawal],
                        decisions=current, afterNotice=refusal["accepted"], indexedMatchesFullScan=True)

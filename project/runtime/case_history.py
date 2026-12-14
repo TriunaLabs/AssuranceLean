@@ -73,6 +73,25 @@ class Ledger:
     def horizon(self):
         return self.db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0]
 
+    @staticmethod
+    def review_id(notice, decision):
+        # Unambiguous even when human-assigned IDs contain punctuation.
+        return digest(encode([notice, decision]))
+
+    def disposition(self, tenant, packet, seq):
+        body = self.signed(tenant, packet, "issuer", "disposition")
+        fields(body, "tenant", "notice", "decision", "noticeHash", "decisionHash", "outcome", "reason")
+        notice, decision = body["notice"], body["decision"]
+        for value in (notice, decision, body["reason"]):
+            label(value)
+        require(body["reason"].strip(), "review requires a reason")
+        require(body["outcome"] in ("upheld", "setAside"), "unknown review outcome")
+        for kind, identifier, field in (("correction", notice, "noticeHash"), ("decision", decision, "decisionHash")):
+            _, original, _ = self.event(kind, tenant, identifier)
+            require(body[field] == digest(encode(original)), "review evidence binding mismatch")
+        require(any(hit["id"] == decision for hit in self.impact(tenant, notice)), "decision outside notice impact")
+        return self.review_id(notice, decision), dict(body, sequence=seq, signer=self.tenants[tenant]["keys"]["issuer"]["id"])
+
     def record(self, kind, tenant, packet):
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
@@ -90,6 +109,8 @@ class Ledger:
                 identifier = body["id"]
                 result = dict(correction={k: body[k] for k in ("tenant", "revision", "since", "stop")},
                               reason=body["reason"], sequence=seq)
+            elif kind == "disposition":
+                identifier, result = self.disposition(tenant, packet, seq)
             else:
                 require(kind == "decision", "unknown event kind")
                 data = self.input(tenant, packet, seq)
@@ -150,26 +171,48 @@ class Ledger:
                     signers={name: env["signatures"][0]["keyid"] for name, env in packet.items()},
                     evidence={k:data[k] for k in ("approval","measurement","certificate")}, corrections=changes)
 
+    def reviews(self, tenant, notice, cutoff=None):
+        require(tenant in self.tenants, "unknown tenant")
+        horizon = self.horizon()
+        cutoff = horizon if cutoff is None else cutoff
+        require(0 <= cutoff <= horizon, "unknown ledger cutoff")
+        notice_row = self.db.execute("SELECT packet FROM events WHERE kind='correction' AND tenant=? AND id=? AND seq<=?",
+                                     (tenant, notice, cutoff)).fetchone()
+        if notice_row is None:
+            return dict(status="notRecorded", tenant=tenant, notice=notice, asOf=cutoff)
+        reviews = []
+        for hit in self.impact(tenant, notice):
+            decision = hit["id"]
+            row = self.db.execute("SELECT result FROM events WHERE kind='disposition' AND tenant=? AND id=? AND seq<=?",
+                                  (tenant, self.review_id(notice, decision), cutoff)).fetchone()
+            _, packet, _ = self.event("decision", tenant, decision)
+            reviews.append(dict(decision=decision, decisionHash=digest(encode(packet)), status="reviewed" if row else "open",
+                                disposition=json.loads(row[0]) if row else None))
+        return dict(status="recorded", tenant=tenant, notice=notice, noticeHash=digest(notice_row[0]), asOf=cutoff,
+                    openCount=sum(r["status"] == "open" for r in reviews), reviews=reviews)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
     parser.add_argument("roots", type=Path)
     sub = parser.add_subparsers(dest="action", required=True)
-    for action in ("decision", "correction", "impact", "explain"):
+    for action in ("decision", "correction", "disposition", "impact", "explain", "reviews"):
         p = sub.add_parser(action)
         p.add_argument("tenant")
-        if action in ("decision", "correction"):
+        if action in ("decision", "correction", "disposition"):
             p.add_argument("packet", type=Path)
         else:
             p.add_argument("id")
-        if action == "explain":
+        if action in ("explain", "reviews"):
             p.add_argument("--as-of", type=int)
     args = parser.parse_args()
     with closing(sqlite3.connect(args.database)) as db:
         ledger = Ledger(db, read(args.roots))
         if args.action == "explain":
             value = ledger.explain(args.tenant, args.id, args.as_of)
+        elif args.action == "reviews":
+            value = ledger.reviews(args.tenant, args.id, args.as_of)
         elif args.action == "impact":
             value = ledger.impact(args.tenant, args.id)
         else:

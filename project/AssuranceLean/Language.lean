@@ -106,7 +106,7 @@ elab "assurance_dependency " n:ident " on " premise:ident " using " thm:ident : 
   liftTermElabM do auditAxioms (← realizeGlobalConstNoOverloadWithInfo n)
 
 /-- Require a theorem of the exact named proposition with the project's standard axiom budget. -/
-private def audit (proofName goal : Name) : MetaM Unit := do
+def auditNamedProof (proofName goal : Name) : MetaM Unit := do
   let .thmInfo info ← getConstInfo proofName | throwError "{proofName} must be a theorem"
   unless info.type == mkConst goal do throwError "{proofName} must prove {goal}"
   auditAxioms proofName
@@ -115,7 +115,7 @@ elab "assurance_discharge " target:ident " proof " p:term : command => do
   let goal ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo target
   let name := goal ++ `checked
   elabCommand (← `(theorem $(rootId name) : $target := $p))
-  liftTermElabM <| audit name goal
+  liftTermElabM <| auditNamedProof name goal
 
 /-- Read the actual premises and conclusion from the generated derivation's type. -/
 private def goals (n : Name) : MetaM (Name × Name × Name) := do
@@ -131,11 +131,11 @@ elab "assurance_establish " target:ident : command => do
   let (a,b,c) ← liftTermElabM <| goals n
   for obligation in [a,b] do
     unless (← getEnv).contains (obligation ++ `checked) do throwError "open obligation {obligation}"
-    liftTermElabM <| audit (obligation ++ `checked) obligation
+    liftTermElabM <| auditNamedProof (obligation ++ `checked) obligation
   let name := n ++ `checked
   elabCommand (← `(theorem $(rootId name) : $(mkIdent c) :=
     $(mkIdent (n ++ `derive)) $(mkIdent (a ++ `checked)) $(mkIdent (b ++ `checked))))
-  liftTermElabM <| audit name c
+  liftTermElabM <| auditNamedProof name c
 
 /-- Link an established guarantee to the exact formal statement of a named requirement. -/
 elab "assurance_trace " link:ident " from " model:ident " to " req:ident : command => do
@@ -144,7 +144,7 @@ elab "assurance_trace " link:ident " from " model:ident " to " req:ident : comma
   let checked := n ++ `checked
   unless (← getEnv).contains checked do throwErrorAt model "contract {n} has no established theorem"
   liftTermElabM do
-    audit checked guarantee
+    auditNamedProof checked guarantee
     let requirement ← realizeGlobalConstNoOverloadWithInfo req
     let claim ← mkAppM ``Assurance.Requirement.statement #[← mkConstWithFreshMVarLevels requirement]
     unless ← isDefEq (mkConst guarantee) claim do
@@ -172,7 +172,7 @@ elab "#assurance_explain " target:ident : command => liftTermElabM do
     let some statement := info.value? | throwError "expected a proposition definition"
     let mut status := "OPEN"
     if (← getEnv).contains proofName then
-      audit proofName goal
+      auditNamedProof proofName goal
       status := s!"CHECKED by {proofName}"
     logInfo m!"{goal}: {status}\n  {← ppExpr (← explainStatement n statement)}"
   let host ← getConstInfo (n ++ `hostPremise)

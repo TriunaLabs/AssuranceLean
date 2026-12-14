@@ -58,6 +58,48 @@ The requirement declares its own proposition. Lean checks that the established c
 
 Review the English description and the formal statement together. For example, a system that refuses every refund can still satisfy the cap. The progress condition for an eligible refund and the evidence that every production writer respects the gate are separate claims. The ID and revision are author-supplied metadata. Pin the Git revision to identify the reviewed text. Global ID uniqueness, review signatures and runtime bindings are open work. [Runnable example](../docs/LanguageWalkthrough.lean) · [Positive and negative controls](Tests/LanguageControls.lean)
 
+### Check several requirements on one implementation
+
+From `project/`, run `lake env lean ../docs/JointRequirements.lean`. The example models an allocator that divides ten units per lot between inspection and calibration. Each requirement is a predicate on the same candidate function and input. A single `Meets` theorem proves that the candidate satisfies every member for every input. [Runnable allocator example](../docs/JointRequirements.lean)
+
+```lean
+assurance_requirement_set Proposed for Allocator on Nat where
+  id := "FUNDING" revision := "2" members := [Inspection, CalibrationV2, Budget]
+
+assurance_assessment Revised of Proposed using allocate where
+  scenario := 1
+  applies := fun n => 0 < n
+  succeeds := positiveFunding
+
+#assurance_review Revised
+```
+
+| Assessment | Set finding | Implementation finding | Evidence |
+| --- | --- | --- | --- |
+| Original rules, allocate six and four | Feasible | Meets | The allocator meets both floors and the budget for every lot count. |
+| Original rules, always allocate zero | Feasible | Fails | One funded lot violates the inspection floor. The first allocator still witnesses feasibility. |
+| Revised rules, before discharge | Unresolved | Unresolved | The new revision has no submitted theorem yet. |
+| Revised rules, after discharge | Minimal conflict | Fails | One lot needs six inspection units and five calibration units under a cap of ten. Removing any one requirement admits a working allocator for all lot counts. |
+
+Use `assurance_discharge` to attach a theorem to a named obligation. `ConflictAt` rules out every candidate at the named scenario. `Conflict` rules out every candidate over the entire input domain. `MinimalConflict` additionally requires a feasible witness for each one-member omission. Minimality is relative to inclusion within the declared set. An unsuccessful proof attempt leaves the obligation unresolved. The report reads checked theorems and identifies their declarations.
+
+### Find a conflict at a scenario
+
+```lean
+assurance_find_conflict FundingCore for Revised
+
+assurance_discharge Revised.ConflictAt proof
+  (Assurance.RequirementAssessment.conflictAt_of_core Revised FundingCore.checked)
+```
+
+The search reads the member predicates from the assessment's requirement set. At the declared input it simplifies those predicates and tries Lean's `omega` tactic for linear integer and natural-number arithmetic. Once it has a contradiction, it tries omitting each member in declaration order and keeps each omission that still yields a proof. At one lot the allocator search reports `INSPECTION@1, CALIBRATION@2, BUDGET@1`. The type of `FundingCore.checked` records both the subset's membership in the assessed revision and the impossibility of satisfying it at that input. The example uses that theorem to discharge the review obligation.
+
+A search can return one conflicting subset even when several exist. A failed proof attempt reports `UNRESOLVED`; feasibility and minimality each need their own evidence. The original allocator supplies a feasibility witness, and the revised example proves minimality by exhibiting a working allocator for each one-rule omission.
+
+`Applicable` proves the named scenario satisfies the assessment's precondition. `Progress` proves that every applicable input succeeds for this implementation. Both proofs together establish success at the named scenario. In the original assessment, one lot is eligible, and both allocations are positive for every positive lot count. The controls exercise a false precondition where the conditional proof succeeds while the progress witness stays unresolved. [Regression controls](Tests/RequirementSetControls.lean)
+
+`Assurance.RequirementSet.changes Baseline Proposed` compares member IDs and revision labels. Here it reports only `CALIBRATION@1 → CALIBRATION@2`. Each set requires at least one member and distinct member IDs. Authors assign revisions and pin the reviewed predicates in source control. The proofs cover the Lean implementation and its declared input domain.
+
 ## Evaluate an external premise
 
 The development branch also supports `assurance_premise` and `assurance_dependency`. A premise declares its subject and observation types, tenant projection and acceptance predicate. A dependency names the external premise and a kernel-checked theorem. The runtime reports whether the scoped evidence supports applying that theorem. [Syntax, controls and trust boundary](EXTERNAL-PREMISES.md)

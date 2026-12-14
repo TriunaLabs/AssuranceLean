@@ -95,6 +95,8 @@ def native(results_path):
     record('deployment controls','PASS' if rc==0 else 'FAIL',output=out)
     rc,out=run(['lake','env','lean','Tests/LanguageControls.lean'])
     record('language extension controls','PASS' if rc==0 else 'FAIL',output=out)
+    rc,out=run(['lake','env','lean','Tests/RequirementSetControls.lean'])
+    record('requirement set controls','PASS' if rc==0 else 'FAIL',output=out)
     fixtures=sorted((ROOT/'Tests/negative').glob('*.lean'))
     if {p.stem for p in fixtures} != set(NEGATIVE_DIAGNOSTICS) | {'CustomAxiom'}:
         results.append(dict(name='negative fixture inventory',status='FAIL',files=[p.name for p in fixtures]))

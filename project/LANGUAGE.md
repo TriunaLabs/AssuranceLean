@@ -127,7 +127,7 @@ The CLI exits 0 after a successful inspection, 1 under `--strict` when there are
 
 ### What can change while the proofs still pass?
 
-Use `#assurance_dependencies` from `AssuranceLean.Dependencies` to follow an implementation through a requirement and its proofs. The refund example checks two implementations of the same three obligations and discovers a retry that they handle differently. [Run the comparison and inspect historical outcomes](IMPACT.md)
+Use `#assurance_dependencies` from `AssuranceLean.Dependencies` to follow an implementation through a requirement and its proofs. The refund example generates three alternative gates that satisfy the same three obligations. It finds both refused retries and false replays. Even a proof that the gate acknowledges every booked retry leaves room for false replays. [Run the search and inspect historical outcomes](IMPACT.md)
 
 ## Evaluate an external premise
 

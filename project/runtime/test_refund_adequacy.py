@@ -4,8 +4,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-from records import read, require
+from records import digest, read, require
 from refund_adequacy import DECIDE, LINK, NAMES, PROJECT, REQUIREMENT, compare
+from refund_synthesis import decision_maps
 from requirement_impact import impact
 
 
@@ -28,11 +29,52 @@ def check_graph(graph):
             "lost historical dependency")
 
 
+def check_synthesis(data, directory):
+    baseline, search = data["baseline"], data["synthesis"]
+    labels = baseline["decisionConstructors"]
+    require(len(list(decision_maps(["y", "x"]))) == 4, "fixed synthesis alphabet")
+    alternatives, rejected = search["alternatives"], search["rejected"]
+    require((search["enumerated"], search["identityExcluded"], len(rejected), len(alternatives))
+            == (27, 1, 23, 3), "incomplete decision search")
+    mappings = {tuple(row["mapping"][k] for k in labels) for row in rejected + alternatives}
+    require(len(mappings) == 26 and tuple(labels) not in mappings, "duplicate or identity mapping")
+    for row in rejected:
+        require(row["mapping"][row["baseline"]] == row["candidate"] and
+                (row["baseline"] == "book") != (row["candidate"] == "book"),
+                "invalid rejection witness")
+    results = {}
+    for alt in alternatives:
+        mapping, variant, comparison = alt["mapping"], alt["candidate"], alt["adequacy"]
+        require(mapping["book"] == "book" and comparison["provedBookedRetryOutcome"] == mapping["replay"],
+                "incorrect generated gate")
+        for field in ("kernelChecked", "theorems", "requirement", "requirementProof"):
+            require(variant[field] == baseline[field], f"generated variant changed {field}")
+        source = (directory / alt["name"] / "Refunds.lean").read_bytes()
+        require(source == alt["source"].encode() and digest(source) == variant["sourceSha256"],
+                "emitted source differs from checked module")
+        witness = comparison["witness"]
+        require(comparison["verdict"] == "counterexample" and comparison["probes"] == 126 and
+                witness["baselineTheorem"]["statement"] != witness["candidateTheorem"]["statement"],
+                "no checked disagreement")
+        for case in comparison["disagreements"]:
+            old, new = case["baseline"], case["candidate"]
+            require(new == dict(old, decision=mapping[old["decision"]]), "unexpected ledger or decision")
+        results[mapping["replay"], mapping["refuse"]] = (
+            comparison["differences"], sum(d["changed"] for d in alt["decisions"]))
+    require(results == {("refuse", "refuse"): (6, 2), ("replay", "replay"): (96, 6),
+                        ("refuse", "replay"): (102, 8)}, "unexpected generated behaviors")
+    closest = min(alternatives, key=lambda a: a["adequacy"]["differences"])
+    require(search["selected"] == closest["name"] and data["candidate"] == closest["candidate"],
+            "incorrect pairwise selection")
+
+
 def main(directory):
     report = directory / "refund-impact.json"
+    modules = directory / "refund-candidates"
     subprocess.run([sys.executable, "-B", "runtime/refund_adequacy.py", "--receipts", directory / "refunds",
-                    "--output", report], check=True, cwd=PROJECT)
+                    "--output", report, "--emit-dir", modules], check=True, cwd=PROJECT)
     data = read(report)
+    check_synthesis(data, modules)
     baseline, candidate = data["baseline"], data["candidate"]
     require(baseline["theorems"] == candidate["theorems"] and len(baseline["theorems"]) == 3,
             "different receipt propositions or axiom inventories")

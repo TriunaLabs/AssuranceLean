@@ -3,13 +3,22 @@ import AssuranceLean.Dependencies
 
 set_option warningAsError true
 open AssuranceRuntime.Refunds AssuranceRuntime.LLMContracts.Spending
-open Lean
+open Lean Elab Command
 
 #assurance_dependencies [refund_book_iff, refund_history_within, competing_refund_cannot_book,
   LanguageWalkthrough.RefundLimitV1, LanguageWalkthrough.refundLimitFromHistory]
   within [AssuranceRuntime.Refunds, AssuranceRuntime.LLMContracts.Spending, LanguageWalkthrough]
 
 namespace RefundBehavior
+
+-- Use the actual nullary constructors as the synthesis alphabet.
+run_cmd
+  let .inductInfo info ← getConstInfo ``Decision | throwError "expected a decision type"
+  let labels ← info.ctors.mapM fun name => do
+    let ctor ← getConstInfo name
+    unless ctor.type == mkConst ``Decision do throwError "expected nullary decisions"
+    return name.getString!
+  elabCommand (← `(def $(mkIdent `decisions) : List String := $(quote labels)))
 
 structure Probe where
   captured : Nat
@@ -37,5 +46,5 @@ def main : IO Unit := do
   let probes ← IO.ofExcept <| Lean.fromJson? (α := Array RefundBehavior.Probe) (← IO.ofExcept (Lean.Json.parse raw))
   let req := LanguageWalkthrough.RefundLimitV1
   let revision := Json.mkObj [("id", toJson req.id), ("revision", toJson req.revision)]
-  IO.println (Json.mkObj [("requirement", revision),
+  IO.println (Json.mkObj [("requirement", revision), ("decisions", toJson RefundBehavior.decisions),
     ("outcomes", Json.arr (probes.map RefundBehavior.observe))]).compress

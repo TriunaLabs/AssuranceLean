@@ -13,6 +13,10 @@ Development currently uses internal implementations, automated controls and loca
 
 ## Language work for operational assurance
 
+**Next implementation priority — general-purpose specification adequacy.** Extract the search and proof checks from the [refund example](project/IMPACT.md). Let each domain supply its requirements, input assumptions, candidate implementations, state transitions and observable outcomes. Report a checked disagreement, agreement within a finite search, proved agreement on an explicit domain or an unresolved check separately. Establish that the requirements admit an implementation before claiming agreement.
+
+Keep the three-, five-, six- and seven-law refund cases as permanent regression benchmarks. Preserve the distinction between valid histories and malformed supplied ledgers. Require a second domain to run through the same engine without refund-specific logic in the shared code.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

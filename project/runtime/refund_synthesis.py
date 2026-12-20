@@ -25,7 +25,8 @@ def request_term(request):
 def decision_term(probe):
     cap = probe["captured"]
     history = ", ".join(map(request_term, probe["history"]))
-    return (f"decideRefund {cap} ([{history}].foldl (post {cap}) []) "
+    initial = ", ".join(f"Request.entry {request_term(r)}" for r in probe["ledger"])
+    return (f"decideRefund {cap} ([{history}].foldl (post {cap}) [{initial}]) "
             f"{request_term(probe['request'])}")
 
 
@@ -39,7 +40,7 @@ def guard_term(guard):
                        for key, value in guard.items()) or "true"
 
 
-def conditional_candidates(labels, probes, observations, features):
+def conditional_candidates(labels, probes, observations, features, *, persistent=False):
     """Search every directed single-result change under zero, one or two signed tests."""
     require(len(probes) == len(observations) == len(features), "incomplete condition inputs")
     rejected, survivors, equivalent = [], [], []
@@ -63,6 +64,8 @@ def conditional_candidates(labels, probes, observations, features):
                         elif old == "replay" and features[i]["newest"]:
                             # A reachable ledger with this exact head is the post-state of its booking.
                             reason = "acknowledges_booked_retry"
+                        elif persistent and old == "replay" and not probes[i]["ledger"]:
+                            reason = "acknowledges_later_retry"
                         else:
                             continue
                         rejected.append(dict(**spec, obligation=reason, input=probes[i]))
@@ -124,7 +127,7 @@ run_cmd
 """
 
 
-def materialize(source, mapping, guard=None, laws=None):
+def materialize(source, mapping, guard=None, laws=None, *, persistent=False):
     """Keep the original gate and its proof as lemmas, then transport booking through the map."""
     # Split only at declaration boundaries. The implementation and its proof are opaque to synthesis.
     declarations = ["def decideRefund ", "def post ", "theorem refund_book_iff ", "theorem refund_step_within "]
@@ -149,7 +152,28 @@ def materialize(source, mapping, guard=None, laws=None):
         body = f"if {guard_term(guard)} then {body} else {original}"
         booking_proof = """unfold decideRefund
   split <;> simp only [preserves_booking, Reference.refund_book_iff]"""
-        extra = """
+        if persistent:
+            start = laws.index("theorem acknowledges_later_retry ")
+            persistence = laws[start:laws.index("run_cmd", start)]
+            extra = f"""
+section
+attribute [local simp] Reference.decideRefund remapDecision
+{persistence}end
+
+theorem acknowledges_booked_retry (cap : Nat) (ledger : List Reservation) (req : Request)
+    (book : decideRefund cap ledger req = .book) :
+    decideRefund cap (post cap ledger req) req = .replay :=
+  acknowledges_later_retry cap ledger req [] book
+
+theorem replay_requires_booking (cap : Nat) (ledger : List Reservation) (req : Request)
+    (replay : decideRefund cap ledger req = .replay) : req.entry ∈ ledger := by
+  unfold decideRefund at replay
+  split at replay
+  · cases ledger <;> simp_all
+  · exact Reference.replay_requires_booking cap ledger req replay
+"""
+        else:
+            extra = """
 theorem acknowledges_booked_retry (cap : Nat) (ledger : List Reservation) (req : Request)
     (book : decideRefund cap ledger req = .book) :
     decideRefund cap (post cap ledger req) req = .replay := by

@@ -1,6 +1,29 @@
 # Which changes matter to a refund decision?
 
-Even with five checked requirements, two refund gates can disagree about an exact retry after another refund books. AssuranceLean generates alternative gates from the original implementation.
+**The sixth requirement fixes the decision on every history that starts empty.** AssuranceLean can still generate gates that pass all six proofs and disagree on an externally supplied ledger that contains a zero-unit booking.
+
+## Six requirements and the boundary of the guarantee
+
+Once a request books, an exact retry must replay after **any finite sequence of later requests** on the same capture. That includes refusals, retries and other successful bookings. Lean proves this in [`acknowledges_later_retry`](Tests/RefundRetryLaw.lean).
+
+The same file proves `determined_from_empty` for an arbitrary implementation. The first law fixes which requests book. With the same update rule, the two ledgers therefore evolve identically. The fifth law allows replay only for an exact entry, and the sixth requires replay for every entry booked along that history. Refusal is the only remaining decision. This argument covers every finite history, independent of the generator's bounds. It assumes a fixed capture, an empty starting ledger and the modeled rule that only bookings add entries. It says nothing about a different writer, storage failures or provider behavior.
+
+Run the six-law search from `project/` with the pinned toolchain and [receipt environment](RECEIPTS.md). Choose fresh output paths.
+
+```sh
+python -B ../examples/partial-refunds/validate.py --receipts ../validation/six-inputs
+python -B runtime/refund_adequacy.py --persistent --receipts ../validation/six-inputs --output ../validation/refund-six.json --emit-dir ../validation/six-candidates
+```
+
+| Inputs | What the search found |
+| --- | --- |
+| 2,336 histories starting empty | 86 of 114 proposals failed a necessary condition, including all five earlier alternatives. The remaining 28 agreed on the probes. |
+| 160 supplied ledgers | Three implementations passed all six proofs and disagreed on 8, 2 and 6 inputs respectively. |
+| 20 signed receipts | All three implementations reproduced every recorded decision. |
+
+For the supplied inputs, the search tries one existing row with an amount from zero through the capture, then a request. It uses IDs A and B, and captures and request amounts from zero through three. Every disagreement involves a zero-unit row and an identical zero-unit request. The original refuses. A generated gate replays whenever the newest row matches, or only when that match coincides with a full or non-full capture. A zero-unit row cannot be booked, so the sixth law never requires replay for it. The fifth law permits replay because the row exists. The [receipt verifier](runtime/verify_receipt.py) rejects a zero-unit committed row.
+
+The report separates `synthesis.fromEmpty` from the combined search. Each candidate's `adequacy` lists counts under `fromEmpty` and `suppliedLedger`. The top-level counterexample concerns a supplied ledger. The report preserves the original three signed theorem records and checks the other three laws separately.
 
 ## A retry that all five proofs leave open
 
@@ -17,9 +40,9 @@ The first three obligations specify exactly when to book, keep histories within 
 - **Fourth** — An exact retry immediately after booking must replay.
 - **Fifth** — Every replay must have an exact matching reservation in this capture's ledger, including the identifier, refund action and units.
 
-The fourth law applies to the state immediately after A books. The fifth rules out false acknowledgements. Neither requires the gate to acknowledge A after B books. A possible next requirement would preserve the right to replay a booked request across any later valid bookings on that capture.
+The fourth law applies to the state immediately after A books. The fifth rules out acknowledgements without a matching row. The sixth requires the gate to acknowledge A after B books.
 
-## Run the comparison
+## Reproduce the five-law comparison
 
 From `project/`, use the pinned Lean toolchain and the Python environment described in [the receipt guide](RECEIPTS.md). Choose fresh output paths.
 

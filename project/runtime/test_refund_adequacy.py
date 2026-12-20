@@ -1,12 +1,15 @@
 """End-to-end and graph regression controls for the local refund comparison."""
 from copy import deepcopy
+import os
 from pathlib import Path
 import subprocess
 import sys
 
 from records import digest, read, require
-from refund_adequacy import DECIDE, LINK, NAMES, PROJECT, REPLAY, REQUIREMENT, check_targets, compare
-from refund_synthesis import decision_maps
+from refund_adequacy import (DECIDE, DETERMINACY, LINK, NAMES, PERSISTENCE, PROJECT, REPLAY, REQUIREMENT,
+                             check_targets, compare, run)
+from refund_synthesis import decision_maps, request_term
+from verify_receipt import row
 from requirement_impact import impact
 
 
@@ -128,6 +131,79 @@ def check_conditional(data, directory):
         raise ValueError("weakened fifth obligation was accepted")
 
 
+def refute_persistence(alt):
+    """Check the earlier gate's actual post-state, including its intervening request."""
+    probe = alt["adequacy"]["witness"]["input"]
+    cap = probe["captured"]
+    first, second = map(request_term, probe["history"])
+    proof = f"""
+open AssuranceRuntime.Refunds
+theorem fails_later_retry : ¬ (∀ cap ledger req later, decideRefund cap ledger req = .book →
+    decideRefund cap (List.foldl (post cap) (post cap ledger req) later) req = .replay) := by
+  intro law
+  have result := law {cap} [] {first} [{second}] (by decide)
+  have actual : decideRefund {cap} (List.foldl (post {cap}) (post {cap} [] {first}) [{second}])
+      {first} = .refuse := by decide
+  rw [actual] at result
+  contradiction
+#print axioms fails_later_retry
+"""
+    output = run(["lake", "env", "lean", "--stdin"], os.environ, alt["source"] + proof)
+    require("does not depend on any axioms" in output, "unchecked delayed-retry refutation")
+
+
+def check_persistent(data, directory, previous):
+    baseline, search = data["baseline"], data["synthesis"]
+    require([t["name"] for t in baseline["replayLaws"]] == [*REPLAY, PERSISTENCE] and
+            baseline["determinacy"]["name"] == DETERMINACY and
+            "AssuranceRuntime.RefundRetryLaw" in baseline["kernelChecked"], "missing lifetime proofs")
+    reachable = search["fromEmpty"]
+    require((reachable["probes"], len(reachable["rejected"]), len(reachable["equivalentOnProbes"]),
+             reachable["alternatives"], reachable["theorem"]) == (2336, 86, 28, [], DETERMINACY),
+            "unexpected reachable behavior")
+    failures = [f for f in reachable["rejected"] if f["obligation"] == PERSISTENCE.split(".")[-1]]
+    old = previous["synthesis"]["alternatives"]
+    require(len(failures) == len(old) == 5, "missing delayed-retry violations")
+    for alt in old:
+        require(any(f["mapping"] == alt["mapping"] and f["guard"] == alt["guard"] and
+                    f["input"] == alt["adequacy"]["witness"]["input"] for f in failures),
+                "sixth law missed a former witness")
+        refute_persistence(alt)
+    alts = search["alternatives"]
+    require((search["enumerated"], len(search["rejected"]), len(search["equivalentOnProbes"]), len(alts))
+            == (114, 90, 21, 3), "incomplete supplied-ledger search")
+    require(sorted(a["adequacy"]["differences"] for a in alts) == [2, 6, 8], "unexpected difference counts")
+    for alt in alts:
+        gate, checks = alt["candidate"], alt["adequacy"]
+        require(check_targets(baseline, gate) == alt["impact"] and
+                "AssuranceRuntime.Refunds" in gate["kernelChecked"], "changed six-law target")
+        require(any(c["declaration"] == DECIDE for c in alt["impact"]["affected"][PERSISTENCE]),
+                "missing dependency on the gate")
+        source = (directory / alt["name"] / "Refunds.lean").read_bytes()
+        require(source == alt["source"].encode() and digest(source) == gate["sourceSha256"],
+                "unverified emitted gate")
+        require(checks["fromEmpty"] == dict(probes=2336, differences=0, theorem=DETERMINACY) and
+                checks["suppliedLedger"] == dict(probes=160, differences=checks["differences"]),
+                "confused historical and supplied states")
+        witness = checks["witness"]
+        require("Request.entry" in witness["candidateTheorem"]["statement"] and
+                witness["baselineTheorem"]["statement"].endswith("= .refuse") and
+                witness["candidateTheorem"]["statement"].endswith("= .replay"),
+                "missing seeded-ledger certificate")
+        for case in checks["disagreements"]:
+            p = case["input"]
+            require(not p["history"] and p["ledger"] == [p["request"]] and p["request"]["units"] == 0,
+                    "unexpected boundary case")
+            try:
+                row(p["ledger"][0], committed=True)
+            except ValueError as exc:
+                require(str(exc) == "zero-unit committed row", "wrong invalid ledger classification")
+            else:
+                raise ValueError("receipt verifier accepted the boundary case")
+        require(len(alt["decisions"]) == 20 and not any(d["changed"] for d in alt["decisions"]),
+                "a historical outcome changed")
+
+
 def check_uniform(data, modules):
     check_synthesis(data, modules)
     baseline, candidate = data["baseline"], data["candidate"]
@@ -169,6 +245,8 @@ def main(directory):
     for flags, filename, folder, check in [
         ([], "refund-impact.json", "refund-candidates", check_uniform),
         (["--conditional"], "refund-five.json", "five-candidates", check_conditional),
+        (["--persistent"], "refund-six.json", "six-candidates",
+         lambda data, modules: check_persistent(data, modules, read(directory / "refund-five.json"))),
     ]:
         report, modules = directory / filename, directory / folder
         subprocess.run([sys.executable, "-B", "runtime/refund_adequacy.py", *flags,

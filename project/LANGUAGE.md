@@ -127,7 +127,7 @@ The CLI exits 0 after a successful inspection, 1 under `--strict` when there are
 
 ### What can change while the proofs still pass?
 
-Use `#assurance_dependencies` from `AssuranceLean.Dependencies` to follow an implementation through a requirement and its proofs. The refund example generates three alternative gates under the original three obligations. Two more laws require immediate acknowledgement and a matching booking for every replay. The conditional search still finds five gates that can refuse a retry after another booking. [Run the search and inspect historical outcomes](IMPACT.md)
+Use `#assurance_dependencies` from `AssuranceLean.Dependencies` to follow an implementation through a requirement and its proofs. The refund example generates three alternative gates under the original three obligations. Under five obligations it finds five gates that can refuse a retry after another booking. The sixth requires replay across every later sequence. Lean then proves decision and ledger agreement for all histories starting empty. The generator still finds differences on supplied ledgers containing a zero-unit row. [Run the search and inspect historical outcomes](IMPACT.md)
 
 ## Evaluate an external premise
 

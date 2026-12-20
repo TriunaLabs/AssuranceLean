@@ -24,6 +24,8 @@ LINK = "LanguageWalkthrough.refundLimitFromHistory"
 DECIDE = "AssuranceRuntime.Refunds.decideRefund"
 LAWS = PROJECT / "Tests/RefundRetryLaw.lean"
 REPLAY = ["AssuranceRuntime.Refunds." + n for n in ("acknowledges_booked_retry", "replay_requires_booking")]
+PERSISTENCE = "AssuranceRuntime.Refunds.acknowledges_later_retry"
+DETERMINACY = "AssuranceRuntime.Refunds.determined_from_empty"
 
 
 def probes(bound, depth=2):
@@ -33,6 +35,13 @@ def probes(bound, depth=2):
         for cap in range(bound + 1):
             for seq in product(requests, repeat=length):
                 yield dict(captured=cap, ledger=[], history=list(seq[:-1]), request=seq[-1])
+
+
+def supplied_ledgers(bound):
+    # Explore the Lean input type separately. A zero-unit row cannot be booked from empty.
+    for cap in range(bound + 1):
+        for i, n, j, m in product("AB", range(cap + 1), "AB", range(bound + 1)):
+            yield dict(captured=cap, ledger=[dict(id=i, units=n)], history=[], request=dict(id=j, units=m))
 
 
 def load_history(directory, roots_path):
@@ -62,7 +71,7 @@ def run(command, env, stdin=None):
     return result.stdout
 
 
-def build(folder, src, prefix, inputs, *, conditional=False, baseline=False):
+def build(folder, src, prefix, inputs, *, conditional=False, baseline=False, persistent=False):
     # Keep both versions' logical module names and compile all downstream proof declarations afresh.
     runtime = folder / "AssuranceRuntime"
     runtime.mkdir(parents=True)
@@ -75,8 +84,9 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False):
     shutil.copy2(PROJECT / "AssuranceRuntime/RefundRequirement.lean", runtime)
     modules = ["Refunds", "RefundRequirement"]
     driver = PROJECT / "Tests/RefundBehavior.lean"
+    replay_laws = REPLAY + ([PERSISTENCE] if persistent else [])
     if conditional:
-        # The baseline's two extra proofs live outside the signed gate. Generated
+        # The baseline's extra proofs live outside the signed gate. Generated
         # modules carry their own proofs under the same declaration names.
         code = driver.read_text(encoding="utf-8")
         if baseline:
@@ -84,10 +94,13 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False):
             modules.append("RefundRetryLaw")
             code = "import AssuranceRuntime.RefundRetryLaw\n" + code
         driver = folder / "Probe.lean"
-        driver.write_text(code + f"""
-#assurance_dependencies [{', '.join(REPLAY)}]
+        code += f"""
+#assurance_dependencies [{', '.join(replay_laws)}]
   within [AssuranceRuntime.Refunds, AssuranceRuntime.LLMContracts.Spending]
-""", encoding="utf-8")
+"""
+        if persistent and baseline:
+            code += f"#assurance_dependencies [{DETERMINACY}] within [AssuranceRuntime.Refunds]\n"
+        driver.write_text(code, encoding="utf-8")
     for name in modules:
         run([lean, "-R", folder, "-o", runtime / f"{name}.olean", runtime / f"{name}.lean"], env)
         run([checker, "AssuranceRuntime." + name], env)
@@ -95,13 +108,12 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False):
     graph_text, *additional, results_text = raw.splitlines()
     graph = fingerprint(json.loads(graph_text))
     if conditional:
-        extra, = additional
-        for name, node in fingerprint(json.loads(extra)).items():
+        for name, node in fingerprint(json.loads(additional.pop(0))).items():
             graph.setdefault(name, node)
     results = json.loads(results_text)
     require(len(results["outcomes"]) == len(inputs), "incomplete probe results")
     proofs = []
-    for name in [*NAMES, LINK] + (REPLAY if conditional else []):
+    for name in [*NAMES, LINK] + (replay_laws if conditional else []):
         node = graph[name]
         require(node["kind"] == "theorem" and set(node["axioms"]) <= AXIOMS, f"invalid proof: {name}")
         proofs.append(dict(name=name, statementSha256=node["typeSha256"], axioms=node["axioms"]))
@@ -111,6 +123,11 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False):
                     theorems=proofs[:len(NAMES)], requirementProof=proofs[len(NAMES)])
     if conditional:
         snapshot["replayLaws"] = proofs[len(NAMES) + 1:]
+    if persistent and baseline:
+        proof, = additional
+        node = fingerprint(json.loads(proof))[DETERMINACY]
+        require(node["kind"] == "theorem" and set(node["axioms"]) <= AXIOMS, "invalid determinacy proof")
+        snapshot["determinacy"] = dict(name=DETERMINACY, statementSha256=node["typeSha256"], axioms=node["axioms"])
     return snapshot, results["outcomes"], env, lean, results["features"]
 
 
@@ -164,7 +181,7 @@ def check_targets(baseline, variant):
         require(baseline[field] == variant[field], f"candidate differs from baseline in {field}")
     roots = [*NAMES, REQUIREMENT, LINK, DECIDE]
     if "replayLaws" in baseline:
-        roots.extend(REPLAY)
+        roots.extend(t["name"] for t in baseline["replayLaws"])
         for before, after in zip(baseline["replayLaws"], variant["replayLaws"], strict=True):
             require(before["name"] == after["name"] and before["statementSha256"] == after["statementSha256"],
                     "changed replay obligation")
@@ -189,25 +206,34 @@ def historical_decisions(history, left, right, baseline, pin):
     return decisions
 
 
-def analyze(candidate, history, bound, conditional=False):
+def analyze(candidate, history, bound, conditional=False, persistent=False):
     pin, platform = toolchain(PROJECT)
     prefix = Path(output(["lake", "env", "lean", "--print-prefix"], PROJECT))
     source = SOURCE.read_text(encoding="utf-8")
+    conditional = conditional or persistent
     depth = 3 if conditional else 2
     generated = list(probes(bound, depth))
+    reachable = len(generated)
+    if persistent:
+        generated.extend(supplied_ledgers(bound))
     inputs = generated + [dict(p["input"]["envelope"], history=[]) for _, p in history]
     with TemporaryDirectory() as tmp:
         baseline, left, env, lean, features = build(Path(tmp) / "baseline", source, prefix, inputs,
-                                                   conditional=conditional, baseline=True)
+                                                   conditional=conditional, baseline=True, persistent=persistent)
         if not conditional:
             run([lean, LAWS], env)
         report = dict(schema="assurance.refund-impact/1", toolchain=pin, platform=platform,
                       historyStatus="replayed" if history else "notRequested", baseline=baseline)
 
         def evaluate(name, src, mapping=None):
-            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs, conditional=conditional)
+            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs,
+                                                 conditional=conditional, persistent=persistent)
             diff = check_targets(baseline, variant)
             search = compare(generated, left, right, lean, env, alt_env)
+            if persistent:
+                require(left[:reachable] == right[:reachable], "contradiction with determinacy theorem")
+                search["fromEmpty"] = dict(probes=reachable, differences=0, theorem=DETERMINACY)
+                search["suppliedLedger"] = dict(probes=len(generated) - reachable, differences=search["differences"])
             if mapping is not None:
                 run([lean, "--stdin"], alt_env, retry_check(mapping))
                 search["provedBookedRetryOutcome"] = mapping["replay"]
@@ -222,9 +248,16 @@ def analyze(candidate, history, bound, conditional=False):
         labels = baseline["decisionConstructors"]
         if conditional:
             count = len(generated)
-            specs, rejected, duplicates = conditional_candidates(labels, generated, left[:count], features[:count])
+            specs, rejected, duplicates = conditional_candidates(labels, generated, left[:count], features[:count],
+                                                                  persistent=persistent)
             synthesis = dict(space="guarded single decision substitutions", rejected=rejected,
                              equivalentOnProbes=duplicates, enumerated=len(specs) + len(rejected) + len(duplicates))
+            if persistent:
+                found, failures, same = conditional_candidates(labels, generated[:reachable], left[:reachable],
+                                                               features[:reachable], persistent=True)
+                require(not found, "unexpected reachable candidate under the six laws")
+                synthesis["fromEmpty"] = dict(probes=reachable, rejected=failures, equivalentOnProbes=same,
+                                              alternatives=[], theorem=DETERMINACY)
         else:
             maps, rejected, checks = enumerate_candidates(labels, generated, left[:len(generated)])
             run([lean, "--stdin"], env, checks)
@@ -235,7 +268,8 @@ def analyze(candidate, history, bound, conditional=False):
         for spec in specs:
             mapping = spec["mapping"]
             name = spec.get("name", f"alternative-{len(alternatives) + 1}")
-            src = materialize(source, mapping, spec.get("guard"), LAWS.read_text(encoding="utf-8"))
+            src = materialize(source, mapping, spec.get("guard"), LAWS.read_text(encoding="utf-8"),
+                              persistent=persistent)
             print(f"Checking {name} of {len(specs)}", flush=True)
             result = evaluate(name, src, None if conditional else mapping)
             if conditional:
@@ -272,13 +306,16 @@ def main():
     mode.add_argument("--emit-dir", type=Path, help="new directory for the generated Lean implementations")
     parser.add_argument("--receipts", type=Path, help="also compare the signed receipts from a refund replay directory")
     parser.add_argument("--roots", type=Path, help="trusted public root for the supplied receipts")
-    parser.add_argument("--conditional", action="store_true", help="search guarded changes under all five laws")
+    laws = parser.add_mutually_exclusive_group()
+    laws.add_argument("--conditional", action="store_true", help="search guarded changes under five laws")
+    laws.add_argument("--persistent", action="store_true", help="check six laws on histories and supplied ledgers")
     parser.add_argument("--bound", type=int, choices=range(1, 11), help="amount limit (default 3 conditional, 2 uniform)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if args.conditional and args.candidate:
-        parser.error("--conditional generates its own candidates")
-    if args.conditional and args.bound == 1:
+    guarded = args.conditional or args.persistent
+    if guarded and args.candidate:
+        parser.error("guarded searches generate their own candidates")
+    if guarded and args.bound == 1:
         parser.error("use --bound 2 or greater to reach two distinct bookings")
     if args.output.exists():
         parser.error("choose a new report path")
@@ -288,11 +325,14 @@ def main():
         output(["lake", "build", "+AssuranceLean.Dependencies", "+AssuranceRuntime.RefundRequirement",
                 "refund_gate"], PROJECT)
         history = load_history(args.receipts, args.roots)
-        report = analyze(args.candidate, history, args.bound or (3 if args.conditional else 2), args.conditional)
+        report = analyze(args.candidate, history, args.bound or (3 if guarded else 2), guarded, args.persistent)
         if "synthesis" in report:
             search = report["synthesis"]
             if args.emit_dir:
                 emit_sources(args.emit_dir, search["alternatives"])
+            if args.persistent:
+                print("Lean proved agreement for every finite history starting empty.")
+                print("The following differences use externally supplied ledgers.")
             print(f"{search['enumerated']} proposals, {len(search['rejected'])} rejected, "
                   f"{len(search['alternatives'])} checked alternatives")
             for alt in search["alternatives"]:

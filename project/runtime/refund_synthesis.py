@@ -1,5 +1,5 @@
 """Enumerate decision functions and materialize independent, proof-carrying refund modules."""
-from itertools import product
+from itertools import combinations, permutations, product
 
 from records import require
 
@@ -27,6 +27,55 @@ def decision_term(probe):
     history = ", ".join(map(request_term, probe["history"]))
     return (f"decideRefund {cap} ([{history}].foldl (post {cap}) []) "
             f"{request_term(probe['request'])}")
+
+
+# Boolean expressions evaluated by RefundBehavior.features on reachable ledgers.
+ATOMS = {"newest": "ledger.head? == some r.entry", "singleUnit": "r.units == 1",
+         "full": "total ledger == captured"}
+
+
+def guard_term(guard):
+    return " && ".join(("" if value else "!") + f"({ATOMS[key]})"
+                       for key, value in guard.items()) or "true"
+
+
+def conditional_candidates(labels, probes, observations, features):
+    """Search every directed single-result change under zero, one or two signed tests."""
+    require(len(probes) == len(observations) == len(features), "incomplete condition inputs")
+    rejected, survivors, equivalent = [], [], []
+    seen = {}
+    for size in range(3):
+        for keys in combinations(ATOMS, size):
+            for values in product([True, False], repeat=size):
+                guard = dict(zip(keys, values))
+                active = [i for i, row in enumerate(features)
+                          if all(row[k] == value for k, value in guard.items())]
+                for old, new in permutations(labels, 2):
+                    mapping = {d: new if d == old else d for d in labels}
+                    spec = dict(guard=guard, mapping=mapping)
+                    changes = tuple(i for i in active if observations[i]["decision"] == old)
+                    # These are finite screening tests. Only universal Lean proofs admit a gate.
+                    for i in changes:
+                        if "book" in (old, new):
+                            reason = "refund_book_iff"
+                        elif new == "replay" and not features[i]["present"]:
+                            reason = "replay_requires_booking"
+                        elif old == "replay" and features[i]["newest"]:
+                            # A reachable ledger with this exact head is the post-state of its booking.
+                            reason = "acknowledges_booked_retry"
+                        else:
+                            continue
+                        rejected.append(dict(**spec, obligation=reason, input=probes[i]))
+                        break
+                    else:
+                        signature = (changes, new)
+                        if not changes or signature in seen:
+                            equivalent.append(dict(**spec, sameOnProbesAs=seen.get(signature, "baseline")))
+                        else:
+                            name = f"conditional-{len(survivors) + 1}"
+                            seen[signature] = name
+                            survivors.append(dict(**spec, name=name, changes=changes))
+    return survivors, rejected, equivalent
 
 
 def enumerate_candidates(labels, probes, observations):
@@ -75,7 +124,7 @@ run_cmd
 """
 
 
-def materialize(source, mapping):
+def materialize(source, mapping, guard=None, laws=None):
     """Keep the original gate and its proof as lemmas, then transport booking through the map."""
     # Split only at declaration boundaries. The implementation and its proof are opaque to synthesis.
     declarations = ["def decideRefund ", "def post ", "theorem refund_book_iff ", "theorem refund_step_within "]
@@ -87,9 +136,41 @@ def materialize(source, mapping):
     gate, post, booking, step = positions
     gate_signature = source[gate:post].split(":=", 1)[0].rstrip()
     theorem_signature = source[booking:step].split(":= by", 1)[0].rstrip()
+    original = "Reference.decideRefund captured ledger r"
+    body = f"remapDecision ({original})"
+    booking_proof = """rw [decideRefund, preserves_booking]
+  exact Reference.refund_book_iff captured ledger r"""
+    origin, extra = "", ""
+    if guard is not None:
+        # Reuse the original replay proof inside Reference. The new gate must establish
+        # both replay laws in its own namespace, with the same statements as the baseline.
+        start = laws.index("theorem replay_requires_booking ")
+        origin = laws[start:laws.index("run_cmd", start)]
+        body = f"if {guard_term(guard)} then {body} else {original}"
+        booking_proof = """unfold decideRefund
+  split <;> simp only [preserves_booking, Reference.refund_book_iff]"""
+        extra = """
+theorem acknowledges_booked_retry (cap : Nat) (ledger : List Reservation) (req : Request)
+    (book : decideRefund cap ledger req = .book) :
+    decideRefund cap (post cap ledger req) req = .replay := by
+  have positive := ((refund_book_iff ..).mp book).1
+  simp only [post, book, ↓reduceIte]
+  simp [decideRefund, Reference.decideRefund, positive, decideRequest]
+
+theorem replay_requires_booking (cap : Nat) (ledger : List Reservation) (req : Request)
+    (replay : decideRefund cap ledger req = .replay) : req.entry ∈ ledger := by
+  have reflects : ∀ d, remapDecision d = .replay → d = .replay := by
+    intro d
+    cases d <;> decide
+  apply Reference.replay_requires_booking cap ledger req
+  unfold decideRefund at replay
+  split at replay
+  · exact reflects _ replay
+  · exact replay
+"""
     return f"""{source[:gate]}namespace Reference
 
-{source[gate:post]}{source[booking:step]}end Reference
+{source[gate:post]}{source[booking:step]}{origin}end Reference
 
 {definition("remapDecision", mapping)}
 
@@ -97,10 +178,9 @@ theorem preserves_booking (d : Decision) : remapDecision d = .book ↔ d = .book
   cases d <;> decide
 
 {gate_signature} :=
-  remapDecision (Reference.decideRefund captured ledger r)
+  {body}
 
 {source[post:booking]}{theorem_signature} := by
-  rw [decideRefund, preserves_booking]
-  exact Reference.refund_book_iff captured ledger r
-
+  {booking_proof}
+{extra}
 {source[step:]}"""

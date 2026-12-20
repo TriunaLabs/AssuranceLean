@@ -31,6 +31,14 @@ def before (p : Probe) := p.history.foldl (post p.captured) (p.ledger.map Reques
 
 def outcome (p : Probe) : Decision := decideRefund p.captured (before p) p.request
 
+-- The search sees only state computed by the gate under test, including rejected history steps.
+def features (p : Probe) : Json :=
+  let ledger := before p
+  let req := p.request
+  Json.mkObj [("newest", toJson (ledger.head? == some req.entry)),
+    ("singleUnit", toJson (req.units == 1)), ("full", toJson (total ledger == p.captured)),
+    ("present", toJson (ledger.contains req.entry))]
+
 def observe (p : Probe) : Lean.Json :=
   let d := match outcome p with
     | .book => "book"
@@ -47,4 +55,5 @@ def main : IO Unit := do
   let req := LanguageWalkthrough.RefundLimitV1
   let revision := Json.mkObj [("id", toJson req.id), ("revision", toJson req.revision)]
   IO.println (Json.mkObj [("requirement", revision), ("decisions", toJson RefundBehavior.decisions),
+    ("features", Json.arr (probes.map RefundBehavior.features)),
     ("outcomes", Json.arr (probes.map RefundBehavior.observe))]).compress

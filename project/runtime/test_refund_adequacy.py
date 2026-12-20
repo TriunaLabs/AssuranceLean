@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 from records import digest, read, require
-from refund_adequacy import DECIDE, LINK, NAMES, PROJECT, REQUIREMENT, compare
+from refund_adequacy import DECIDE, LINK, NAMES, PROJECT, REPLAY, REQUIREMENT, check_targets, compare
 from refund_synthesis import decision_maps
 from requirement_impact import impact
 
@@ -68,12 +68,67 @@ def check_synthesis(data, directory):
             "incorrect pairwise selection")
 
 
-def main(directory):
-    report = directory / "refund-impact.json"
-    modules = directory / "refund-candidates"
-    subprocess.run([sys.executable, "-B", "runtime/refund_adequacy.py", "--receipts", directory / "refunds",
-                    "--output", report, "--emit-dir", modules], check=True, cwd=PROJECT)
-    data = read(report)
+def check_conditional(data, directory):
+    baseline, search = data["baseline"], data["synthesis"]
+    require(len(baseline["theorems"]) == 3 and [t["name"] for t in baseline["replayLaws"]] == REPLAY,
+            "missing replay or receipt obligations")
+    require("AssuranceRuntime.RefundRetryLaw" in baseline["kernelChecked"], "missing baseline replay check")
+    alts, rejected, duplicates = search["alternatives"], search["rejected"], search["equivalentOnProbes"]
+    require((search["enumerated"], len(rejected), len(duplicates), len(alts)) == (114, 81, 28, 5),
+            "incomplete conditional search")
+    require({s["obligation"] for s in rejected} == {"refund_book_iff", "acknowledges_booked_retry",
+                                                     "replay_requires_booking"}, "missing screening control")
+    require(any(not row["guard"] and row["mapping"]["refuse"] == "replay" and
+                row["obligation"] == "replay_requires_booking" for row in rejected),
+            "fifth law did not reject unconditional false replays")
+    require(all(row["guard"] for row in alts), "uniform change survived the replay laws")
+    signatures = set()
+    for alt in alts:
+        gate, checks = alt["candidate"], alt["adequacy"]
+        require(gate["theorems"] == baseline["theorems"] and gate["requirementProof"] == baseline["requirementProof"]
+                and gate["requirement"] == baseline["requirement"], "changed receipt obligations")
+        require([(t["name"], t["statementSha256"]) for t in gate["replayLaws"]] ==
+                [(t["name"], t["statementSha256"]) for t in baseline["replayLaws"]], "changed replay law")
+        require("AssuranceRuntime.Refunds" in gate["kernelChecked"], "unchecked conditional module")
+        source = (directory / alt["name"] / "Refunds.lean").read_bytes()
+        require(source == alt["source"].encode() and digest(source) == gate["sourceSha256"],
+                "emitted conditional module differs from checked source")
+        for root in [*NAMES, *REPLAY, REQUIREMENT, LINK]:
+            require(any(c["declaration"] == DECIDE for c in alt["impact"]["affected"][root]),
+                    f"lost conditional impact on {root}")
+        require((checks["probes"], checks["maxRequests"], checks["verdict"]) == (2336, 3, "counterexample"),
+                "missing three-request search")
+        witness = checks["witness"]
+        require(witness["baselineTheorem"]["statement"].endswith("= .replay") and
+                witness["candidateTheorem"]["statement"].endswith("= .refuse"),
+                "missing checked delayed-retry witness")
+        signature = set()
+        for case in checks["disagreements"]:
+            p = case["input"]
+            first, second = p["history"]
+            total = first["units"] + second["units"]
+            require(first == p["request"] and first["id"] != second["id"] and
+                    min(first["units"], second["units"]) > 0 and total <= p["captured"] and
+                    case["baseline"] == dict(before=total, after=total, decision="replay") and
+                    case["candidate"] == dict(before=total, after=total, decision="refuse"),
+                    "unexpected disagreement outside delayed retries")
+            signature.add((p["captured"], first["id"], first["units"], second["units"]))
+        signatures.add(frozenset(signature))
+        require(len(alt["decisions"]) == 20 and not any(d["changed"] for d in alt["decisions"]),
+                "unexpected historical change")
+    require(sorted(map(len, signatures)) == [2, 2, 6, 6, 8], "duplicate or missing conditional behaviors")
+    require(data["adequacy"]["differences"] == 2, "wrong conditional selection")
+    tampered = deepcopy(data["candidate"])
+    tampered["replayLaws"][1]["statementSha256"] = "0" * 64
+    try:
+        check_targets(baseline, tampered)
+    except ValueError as exc:
+        require(str(exc) == "changed replay obligation", "unexpected rejection reason")
+    else:
+        raise ValueError("weakened fifth obligation was accepted")
+
+
+def check_uniform(data, modules):
     check_synthesis(data, modules)
     baseline, candidate = data["baseline"], data["candidate"]
     require(baseline["theorems"] == candidate["theorems"] and len(baseline["theorems"]) == 3,
@@ -108,6 +163,18 @@ def main(directory):
             {(d["request"]["id"], d["sequence"]) for d in changed} == {("rest", 5), ("A", 3)} and
             all(d["original"]["decision"] == "replay" and d["projected"]["decision"] == "refuse"
                 for d in changed), "incorrect historical impact")
+
+
+def main(directory):
+    for flags, filename, folder, check in [
+        ([], "refund-impact.json", "refund-candidates", check_uniform),
+        (["--conditional"], "refund-five.json", "five-candidates", check_conditional),
+    ]:
+        report, modules = directory / filename, directory / folder
+        subprocess.run([sys.executable, "-B", "runtime/refund_adequacy.py", *flags,
+                        "--receipts", directory / "refunds", "--output", report, "--emit-dir", modules],
+                       check=True, cwd=PROJECT)
+        check(read(report), modules)
 
 
 if __name__ == "__main__":

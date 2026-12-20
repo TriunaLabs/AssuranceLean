@@ -1,4 +1,4 @@
-"""Synthesize and compare Lean refund gates under the three receipt obligations."""
+"""Synthesize refund gates under the signed receipt obligations and optional replay laws."""
 import argparse
 from itertools import product
 import json
@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 
 from records import digest, encode, read, require
 from refund_metadata import AXIOMS, GATE, NAMES, PROJECT, output, toolchain
-from refund_synthesis import decision_term, enumerate_candidates, materialize, request_term, retry_check
+from refund_synthesis import (conditional_candidates, decision_term, enumerate_candidates, guard_term,
+                              materialize, request_term, retry_check)
 from verify_receipt import signed_payload, verify
 
 sys.path.insert(0, str(PROJECT))
@@ -21,12 +22,14 @@ SOURCE = PROJECT / "AssuranceRuntime/Refunds.lean"
 REQUIREMENT = "LanguageWalkthrough.RefundLimitV1"
 LINK = "LanguageWalkthrough.refundLimitFromHistory"
 DECIDE = "AssuranceRuntime.Refunds.decideRefund"
+LAWS = PROJECT / "Tests/RefundRetryLaw.lean"
+REPLAY = ["AssuranceRuntime.Refunds." + n for n in ("acknowledges_booked_retry", "replay_requires_booking")]
 
 
-def probes(bound):
+def probes(bound, depth=2):
     # Try every history by increasing length. The Lean implementation computes the ledger.
     requests = [dict(id=i, units=u) for i in ("A", "B") for u in range(bound + 1)]
-    for length in (1, 2):
+    for length in range(1, depth + 1):
         for cap in range(bound + 1):
             for seq in product(requests, repeat=length):
                 yield dict(captured=cap, ledger=[], history=list(seq[:-1]), request=seq[-1])
@@ -59,7 +62,7 @@ def run(command, env, stdin=None):
     return result.stdout
 
 
-def build(folder, src, prefix, inputs):
+def build(folder, src, prefix, inputs, *, conditional=False, baseline=False):
     # Keep both versions' logical module names and compile all downstream proof declarations afresh.
     runtime = folder / "AssuranceRuntime"
     runtime.mkdir(parents=True)
@@ -70,24 +73,45 @@ def build(folder, src, prefix, inputs):
     shutil.copy2(lib / "AssuranceRuntime/LLMContracts.olean", runtime)
     (runtime / "Refunds.lean").write_bytes(src.encode())
     shutil.copy2(PROJECT / "AssuranceRuntime/RefundRequirement.lean", runtime)
-    for name in ("Refunds", "RefundRequirement"):
+    modules = ["Refunds", "RefundRequirement"]
+    driver = PROJECT / "Tests/RefundBehavior.lean"
+    if conditional:
+        # The baseline's two extra proofs live outside the signed gate. Generated
+        # modules carry their own proofs under the same declaration names.
+        code = driver.read_text(encoding="utf-8")
+        if baseline:
+            shutil.copy2(LAWS, runtime)
+            modules.append("RefundRetryLaw")
+            code = "import AssuranceRuntime.RefundRetryLaw\n" + code
+        driver = folder / "Probe.lean"
+        driver.write_text(code + f"""
+#assurance_dependencies [{', '.join(REPLAY)}]
+  within [AssuranceRuntime.Refunds, AssuranceRuntime.LLMContracts.Spending]
+""", encoding="utf-8")
+    for name in modules:
         run([lean, "-R", folder, "-o", runtime / f"{name}.olean", runtime / f"{name}.lean"], env)
         run([checker, "AssuranceRuntime." + name], env)
-    raw = run([lean, "--run", "Tests/RefundBehavior.lean"], env, encode(inputs).decode() + "\n")
-    graph_text, results_text = raw.splitlines()
+    raw = run([lean, "--run", driver], env, encode(inputs).decode() + "\n")
+    graph_text, *additional, results_text = raw.splitlines()
     graph = fingerprint(json.loads(graph_text))
+    if conditional:
+        extra, = additional
+        for name, node in fingerprint(json.loads(extra)).items():
+            graph.setdefault(name, node)
     results = json.loads(results_text)
     require(len(results["outcomes"]) == len(inputs), "incomplete probe results")
     proofs = []
-    for name in [*NAMES, LINK]:
+    for name in [*NAMES, LINK] + (REPLAY if conditional else []):
         node = graph[name]
         require(node["kind"] == "theorem" and set(node["axioms"]) <= AXIOMS, f"invalid proof: {name}")
         proofs.append(dict(name=name, statementSha256=node["typeSha256"], axioms=node["axioms"]))
     snapshot = dict(sourceSha256=digest(src.encode()), graph=graph, requirement=results["requirement"],
                     decisionConstructors=results["decisions"],
-                    kernelChecked=["AssuranceRuntime.Refunds", "AssuranceRuntime.RefundRequirement"],
-                    theorems=proofs[:-1], requirementProof=proofs[-1])
-    return snapshot, results["outcomes"], env, lean
+                    kernelChecked=["AssuranceRuntime." + m for m in modules],
+                    theorems=proofs[:len(NAMES)], requirementProof=proofs[len(NAMES)])
+    if conditional:
+        snapshot["replayLaws"] = proofs[len(NAMES) + 1:]
+    return snapshot, results["outcomes"], env, lean, results["features"]
 
 
 def certify(lean, env, probe, observation):
@@ -138,7 +162,13 @@ def compare(generated, left, right, lean, env, alt_env):
 def check_targets(baseline, variant):
     for field in ("decisionConstructors", "theorems", "requirement", "requirementProof"):
         require(baseline[field] == variant[field], f"candidate differs from baseline in {field}")
-    diff = impact(baseline["graph"], variant["graph"], [*NAMES, REQUIREMENT, LINK, DECIDE])
+    roots = [*NAMES, REQUIREMENT, LINK, DECIDE]
+    if "replayLaws" in baseline:
+        roots.extend(REPLAY)
+        for before, after in zip(baseline["replayLaws"], variant["replayLaws"], strict=True):
+            require(before["name"] == after["name"] and before["statementSha256"] == after["statementSha256"],
+                    "changed replay obligation")
+    diff = impact(baseline["graph"], variant["graph"], roots)
     for name, kind in diff["changes"].items():
         require(name == DECIDE or kind in ("proof", "added"),
                 f"shared specification dependency changed: {name}")
@@ -159,20 +189,23 @@ def historical_decisions(history, left, right, baseline, pin):
     return decisions
 
 
-def analyze(candidate, history, bound):
+def analyze(candidate, history, bound, conditional=False):
     pin, platform = toolchain(PROJECT)
     prefix = Path(output(["lake", "env", "lean", "--print-prefix"], PROJECT))
     source = SOURCE.read_text(encoding="utf-8")
-    generated = list(probes(bound))
+    depth = 3 if conditional else 2
+    generated = list(probes(bound, depth))
     inputs = generated + [dict(p["input"]["envelope"], history=[]) for _, p in history]
     with TemporaryDirectory() as tmp:
-        baseline, left, env, lean = build(Path(tmp) / "baseline", source, prefix, inputs)
-        run([lean, "Tests/RefundRetryLaw.lean"], env)
+        baseline, left, env, lean, features = build(Path(tmp) / "baseline", source, prefix, inputs,
+                                                   conditional=conditional, baseline=True)
+        if not conditional:
+            run([lean, LAWS], env)
         report = dict(schema="assurance.refund-impact/1", toolchain=pin, platform=platform,
                       historyStatus="replayed" if history else "notRequested", baseline=baseline)
 
         def evaluate(name, src, mapping=None):
-            variant, right, alt_env, _ = build(Path(tmp) / name, src, prefix, inputs)
+            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs, conditional=conditional)
             diff = check_targets(baseline, variant)
             search = compare(generated, left, right, lean, env, alt_env)
             if mapping is not None:
@@ -180,29 +213,43 @@ def analyze(candidate, history, bound):
                 search["provedBookedRetryOutcome"] = mapping["replay"]
             decisions = historical_decisions(history, left[len(generated):], right[len(generated):], baseline, pin)
             return dict(candidate=variant, impact=diff, decisions=decisions,
-                        adequacy=dict(**search, bound=bound, maxRequests=2, ids=["A", "B"],
+                        adequacy=dict(**search, bound=bound, maxRequests=depth, ids=["A", "B"],
                                       baselineRetryProof="acknowledges_booked_retry"))
 
         if candidate:
             return report | evaluate("candidate", candidate.read_text(encoding="utf-8"))
 
         labels = baseline["decisionConstructors"]
-        maps, rejected, checks = enumerate_candidates(labels, generated, left[:len(generated)])
-        run([lean, "--stdin"], env, checks)
+        if conditional:
+            count = len(generated)
+            specs, rejected, duplicates = conditional_candidates(labels, generated, left[:count], features[:count])
+            synthesis = dict(space="guarded single decision substitutions", rejected=rejected,
+                             equivalentOnProbes=duplicates, enumerated=len(specs) + len(rejected) + len(duplicates))
+        else:
+            maps, rejected, checks = enumerate_candidates(labels, generated, left[:len(generated)])
+            run([lean, "--stdin"], env, checks)
+            specs = [dict(mapping=m) for m in maps if any(k != v for k, v in m.items())]
+            synthesis = dict(space="total decision remappings", enumerated=len(maps) + len(rejected),
+                             identityExcluded=1, rejected=rejected)
         alternatives = []
-        for mapping in maps:
-            if all(k == v for k, v in mapping.items()):
-                continue
-            name = f"alternative-{len(alternatives) + 1}"
-            src = materialize(source, mapping)
-            result = evaluate(name, src, mapping)
+        for spec in specs:
+            mapping = spec["mapping"]
+            name = spec.get("name", f"alternative-{len(alternatives) + 1}")
+            src = materialize(source, mapping, spec.get("guard"), LAWS.read_text(encoding="utf-8"))
+            print(f"Checking {name} of {len(specs)}", flush=True)
+            result = evaluate(name, src, None if conditional else mapping)
+            if conditional:
+                expected = [dict(input=generated[i], baseline=left[i],
+                                 candidate=dict(left[i], decision=mapping[left[i]["decision"]]))
+                            for i in spec["changes"]]
+                require(result["adequacy"]["disagreements"] == expected, "conditional gate differs from prediction")
+                result["guard"] = spec["guard"]
             alternatives.append(dict(name=name, mapping=mapping, source=src, **result))
         require(alternatives, "no non-identity implementations survived the proof checks")
         # Keep the existing pairwise report for the closest behaviorally distinct gate.
         selected = min(alternatives, key=lambda a: a["adequacy"]["differences"] or float("inf"))
         report.update({k: selected[k] for k in ("candidate", "impact", "decisions", "adequacy")})
-        report["synthesis"] = dict(space="total decision remappings", enumerated=len(maps) + len(rejected),
-                                   identityExcluded=1, rejected=rejected, selected=selected["name"],
+        report["synthesis"] = dict(**synthesis, selected=selected["name"],
                                    selectionRule="fewest differing probes among distinct behaviors",
                                    alternatives=alternatives)
         return report
@@ -225,9 +272,14 @@ def main():
     mode.add_argument("--emit-dir", type=Path, help="new directory for the generated Lean implementations")
     parser.add_argument("--receipts", type=Path, help="also compare the signed receipts from a refund replay directory")
     parser.add_argument("--roots", type=Path, help="trusted public root for the supplied receipts")
-    parser.add_argument("--bound", type=int, default=2, choices=range(1, 11))
+    parser.add_argument("--conditional", action="store_true", help="search guarded changes under all five laws")
+    parser.add_argument("--bound", type=int, choices=range(1, 11), help="amount limit (default 3 conditional, 2 uniform)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.conditional and args.candidate:
+        parser.error("--conditional generates its own candidates")
+    if args.conditional and args.bound == 1:
+        parser.error("use --bound 2 or greater to reach two distinct bookings")
     if args.output.exists():
         parser.error("choose a new report path")
     if args.emit_dir and (args.emit_dir.exists() or args.emit_dir.resolve() == args.output.resolve()):
@@ -236,15 +288,17 @@ def main():
         output(["lake", "build", "+AssuranceLean.Dependencies", "+AssuranceRuntime.RefundRequirement",
                 "refund_gate"], PROJECT)
         history = load_history(args.receipts, args.roots)
-        report = analyze(args.candidate, history, args.bound)
+        report = analyze(args.candidate, history, args.bound or (3 if args.conditional else 2), args.conditional)
         if "synthesis" in report:
             search = report["synthesis"]
             if args.emit_dir:
                 emit_sources(args.emit_dir, search["alternatives"])
-            print(f"{search['enumerated']} mappings, {len(search['rejected'])} rejected, "
-                  f"{search['identityExcluded']} identity excluded")
+            print(f"{search['enumerated']} proposals, {len(search['rejected'])} rejected, "
+                  f"{len(search['alternatives'])} checked alternatives")
             for alt in search["alternatives"]:
                 changes = ", ".join(f"{k} -> {v}" for k, v in alt["mapping"].items() if k != v)
+                if "guard" in alt:
+                    changes += " when " + guard_term(alt["guard"])
                 count = alt["adequacy"]["differences"]
                 historical = sum(d["changed"] for d in alt["decisions"])
                 extra = f", {historical} changed receipt projections" if history else ""

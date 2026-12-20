@@ -125,6 +125,10 @@ The default examples cover four of six revisions. Selecting the proposed revisio
 
 The CLI exits 0 after a successful inspection, 1 under `--strict` when there are gaps or no requirements, and 2 for input or inspection errors. A strict run checks the whole selected scope, including historical and intentionally failing examples. Avoid assigning one ID and revision to multiple declarations. The inspector rejects that ambiguity.
 
+### What can change while the proofs still pass?
+
+Use `#assurance_dependencies` from `AssuranceLean.Dependencies` to follow an implementation through a requirement and its proofs. The refund example checks two implementations of the same three obligations and discovers a retry that they handle differently. [Run the comparison and inspect historical outcomes](IMPACT.md)
+
 ## Evaluate an external premise
 
 The development branch also supports `assurance_premise` and `assurance_dependency`. A premise declares its subject and observation types, tenant projection and acceptance predicate. A dependency names the external premise and a kernel-checked theorem. The runtime reports whether the scoped evidence supports applying that theorem. [Syntax, controls and trust boundary](EXTERNAL-PREMISES.md)

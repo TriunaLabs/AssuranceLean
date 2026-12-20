@@ -15,7 +15,7 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented locally — [general-purpose specification adequacy](project/ADEQUACY.md).** A study declares the requirements, permitted inputs and observations. The engine separates a checked disagreement, bounded agreement, proved agreement and unresolved evidence. The three-, five-, six- and seven-law refund stages are regression benchmarks. Synthetic union-count and evidence-routing studies exercise the same Lean interface.
 
-**Implemented locally — [shared evidence and revalidation](project/REVALIDATION.md).** Synthetic research and prior-commercial-use cases exercise missing, challenged, expired and superseded evidence. The gate distinguishes historical knowledge from current applicability. Independent capture, external anchoring and reviewed policy migration remain open.
+**Implemented locally — [shared evidence and automatic revalidation](project/REVALIDATION.md).** Signed arrivals and scheduled deadlines reopen affected research and prior-commercial-use decisions. Local workers recover missed deadlines and preserve original receipts. Synthetic fixtures check targeted changes against full replay. Independent capture, external anchoring and reviewed policy migration remain open.
 
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |

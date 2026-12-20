@@ -1,4 +1,4 @@
-import AssuranceLean.Revalidation
+import AssuranceLean.AutomaticRevalidation
 import AssuranceLean.Adequacy
 
 set_option warningAsError true
@@ -8,7 +8,7 @@ namespace RevalidationControls
 run_cmd
   Lean.Elab.Command.liftTermElabM do
     for name in [``visible_iff, ``supported_iff, ``challenge_precedence, ``retirement_blocks, ``ready_iff,
-                 ``later_preserves_history, ``unrelated_preserves] do
+                 ``later_preserves_history, ``unrelated_preserves, ``stable_between, ``ready_stable_between] do
       Assurance.Language.auditAxioms name
 
 #guard !ready []

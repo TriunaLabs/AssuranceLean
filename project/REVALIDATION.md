@@ -10,10 +10,54 @@ From `project/`, use the pinned toolchain and [Python environment](RECEIPTS.md).
 
 ```sh
 python -B validate_revalidation.py ../validation/evidence-001
+python -B runtime/demo_automatic_revalidation.py ../validation/evidence-001/automatic --verify
 python -B runtime/demo_revalidation.py ../validation/evidence-001 --verify
 ```
 
-Open `report.md` for the decisions and `report.json` for their exact dependencies, signed-event references, policy and engine digests, and checkpoints. The first command builds the non-default gate, checks the proofs, runs negative controls, generates the fixtures and verifies them again from a read-only database. The second command repeats just that verification. Keep `roots.json`, `evidence.sqlite` and the reports together. The local fixture creates temporary signing keys and saves only public keys.
+Open `automatic/report.md` for the live worker demonstration and `report.md` for the separate historical comparisons. Each has an accompanying `report.json` with decision paths and record references. The first command builds the gate, checks proofs, runs the controls and both demonstrations, then verifies each again from a read-only database. The remaining commands repeat just the verification. Each fixture saves its own database, public keys and reports together. The temporary signing keys are discarded.
+
+## Which decisions reopen automatically?
+
+The [worker demo](runtime/demo_automatic_revalidation.py) records three reviews per subject and starts a worker on a separate connection for each. Each producer sends one signed challenge twice to simulate a delivery retry. After that the producer only advances a controlled clock. No caller supplies affected rules, comparison windows or expiry jobs.
+
+| Tick | Cause | Research | Prior commercial use |
+| ---: | --- | --- | --- |
+| 12 | Challenge arrives | A pooled measurement challenges the patient result. The analysis, statement review and alternative reopen. | An audit reports a disabled feature. Historical practice, the counsel packet review and the alternative reopen. |
+| 15 | Challenge ends | All three are ready for review again. | All three are ready for review again. |
+| 20 | Primary observation expires | `scoped-analysis@1` and `conditional-statement-review@1` reopen. | `historical-practice@1` and `counsel-packet-review@1` reopen. |
+| 30 | Backup expires | Only `alternative@1` reopens. | Only `alternative@1` reopens. |
+
+All six original receipts still replay. The archive only references the decision, so none of these events recheck it. The separate historical replay below also considers what would have happened with a replacement at tick 18.
+
+## Run the worker in a local application
+
+Use one SQLite connection per thread. The writer and worker share a database file, policy, roots, gate and clock. From Python with `runtime/` on the import path, the integration takes this form.
+
+```python
+from contextlib import closing
+import sqlite3
+from revalidation import Ledger
+
+def serve(path, policy, roots, stop):
+    with closing(sqlite3.connect(path, timeout=30)) as db:
+        ledger = Ledger(db, policy, roots)
+        ledger.monitor.run(stop, poll_seconds=1.0)
+
+# On the producer connection, establish the baseline before taking new records.
+writer = Ledger(connection, policy, roots)
+writer.monitor.enable()
+writer.append(signed_packet)
+state = writer.monitor.latest()
+if not state["overdue"]:
+    print(state["open"])
+```
+
+Run `serve` in an application worker with a `threading.Event` for `stop`. Setting that event stops the loop. By default the worker expects integer Unix seconds. For simulation, supply a callable `clock` and a distinct `clock_id` to every ledger for that scope. Enabling a watch is durable and idempotent. The baseline evaluates every rule, including intermediate requirements. Initially missing evidence blocks readiness without generating a reopening.
+
+- **Arrival.** A successful new append and its rechecks commit together. The reverse index follows changed pins through hard dependencies. A failed gate rolls back the append, so the producer must retry it. An identical delivery returns the original sequence.
+- **Time.** The worker waits for the next start or expiry, polling for a newly scheduled deadline at the configured interval. A SQLite write transaction serializes competing workers and producers. It groups simultaneous boundaries and visits missed ticks in order on restart. Boundaries at the arrival tick are processed before the new record. When no worker is running, the next new append or restart catches up.
+- **Review.** `latest()` only reads the saved state. Treat an overdue view as stale. `rechecked`, `reopened` and `becameReady` describe the last batch. `open` tracks previously ready decisions still blocked. A return to readiness clears the evidence blocker without issuing a new receipt. On a watched scope use `ledger.commit(token, ticket)` for a fresh check against the worker clock. An explicit historical tick cannot backdate a new receipt.
+- **Audit.** `ledger.monitor.audit()` replays all batches including the baseline with full Lean evaluations. It checks the scope, order, journal prefixes, deadlines, decision changes and stored paths. The evidence journal and batch history are local and unanchored. The host supplies arrival times and executes the schedule.
 
 ## Read the replay
 
@@ -42,4 +86,4 @@ Lean characterizes supported evidence, including scope, cutoff and half-open val
 
 The host authenticates the event, checks its declared role, expands the graph and supplies the time. Those operations, the database, faithful collection and observation independence remain trust assumptions. Different signing keys alone cannot establish independent collection. The examples use predeclared policy revisions and hash the UTF-8 bytes of short synthetic observations. A policy, trust-root or engine change requires a new reviewed scope or migration. The local hash chain and receipts have no independent external anchor. A party able to replace the database, roots and report together could replace the history. A surviving alternate observation is modeled evidence, not proof of scientific replication or of commercial use.
 
-The library reevaluates on demand. It does not schedule background expiry jobs or contact an external service.
+The [time stability proof](AssuranceLean/AutomaticRevalidation.lean) establishes that readiness cannot change between ticks at a fixed journal cutoff if no visible record on any required pin crosses a start or expiry. The Python worker, SQLite transactions, clock and scheduling latency remain outside the proof. The local worker must be running for unattended expiry handling. The demo stops its workers on completion and installs no background service.

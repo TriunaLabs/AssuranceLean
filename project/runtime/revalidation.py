@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
+from automatic_revalidation import Monitor, WATCH_SCHEMA
 from documents import fields, label, nat, sha, validate_roots
 from records import digest, encode, require, verified_with_signer
 
@@ -207,7 +208,7 @@ def evaluate(policy, events, cutoff, tick, names):
 
 class Ledger:
     """One scoped view of a local database. Bind the scope to a fixed trust and policy manifest."""
-    def __init__(self, db, policy, roots, *, readonly=False):
+    def __init__(self, db, policy, roots, *, readonly=False, clock=None, clock_id=None):
         validate_roots(roots)
         self.db, self.policy = db, policy
         self.roots = json.loads(encode(roots))
@@ -216,11 +217,12 @@ class Ledger:
         self.config = digest(encode([policy.sha256, self.roots, self.engine]))
         db.execute("PRAGMA foreign_keys=ON")
         if not readonly:
-            db.executescript(SCHEMA)
+            db.executescript(SCHEMA + WATCH_SCHEMA)
             with db:
                 db.execute("INSERT OR IGNORE INTO evidence_scope VALUES(?,?)", (self.scope, self.config))
         row = db.execute("SELECT config FROM evidence_scope WHERE scope=?", (self.scope,)).fetchone()
         require(row == (self.config,), "trust, policy or engine changed")
+        self.monitor = Monitor(self, clock, clock_id)
 
     def _events(self):
         events = []
@@ -244,7 +246,13 @@ class Ledger:
             cutoff = len(events)
         nat(cutoff)
         require(cutoff <= len(events), "unknown sequence")
-        return evaluate(self.policy, events, cutoff, tick, sorted(self.policy.rules))
+        return self._evaluate(events[:cutoff], tick, sorted(self.policy.rules))
+
+    def _evaluate(self, events, tick, names):
+        return evaluate(self.policy, events, len(events), tick, names)
+
+    def _affected(self, records):
+        return self.policy.affected({decode_pin(e["pin"], self.policy.scope) for e in records})
 
     def checkpoint(self):
         events = self._events()
@@ -266,6 +274,7 @@ class Ledger:
             fingerprint = digest(encode([previous, seq, packet]))
             self.db.execute("INSERT INTO evidence_event VALUES(?,?,?,?,?,?)",
                             (self.scope, seq, doc["id"], encode(packet), previous, fingerprint))
+            self.monitor.on_append(events, dict(doc, seq=seq, hash=fingerprint))
             return seq
 
     def changes(self, before, after):
@@ -276,11 +285,8 @@ class Ledger:
         for value in (*before, *after):
             nat(value)
         require(old <= new <= len(events) and then <= now, "invalid replay interval")
-        changed = set()
-        for e in events[:new]:
-            if e["seq"] > old or then < e["start"] <= now or then < e.get("expiry", 0) <= now:
-                changed.add(decode_pin(e["pin"], self.policy.scope))
-        names = self.policy.affected(changed)
+        names = self._affected(e for e in events[:new] if e["seq"] > old or
+                               then < e["start"] <= now or then < e.get("expiry", 0) <= now)
         left = evaluate(self.policy, events, old, then, names)
         right = evaluate(self.policy, events, new, now, names)
         return dict(rechecked=names, reopened=[n for n in names if left[n]["ready"] and not right[n]["ready"]],
@@ -298,7 +304,7 @@ class Ledger:
     def inspect(self, name, tick):
         return self._receipt(name, tick, self._events())
 
-    def commit(self, token, ticket, tick):
+    def commit(self, token, ticket, tick=None):
         """Fence a local review receipt against a stale read. No external action is authorized."""
         label(token)
         with self.db:
@@ -310,9 +316,9 @@ class Ledger:
                 require(prior[0] == request, "conflicting receipt")
                 return self.replay(token)
             events = self._events()
+            tick = self.monitor.commit_tick(events, tick)
             seq = ticket["sequence"]
             nat(seq)
-            nat(tick)
             nat(ticket["tick"])
             require(seq <= len(events) and tick >= ticket["tick"], "invalid ticket horizon")
             original = self._receipt(ticket["rule"], ticket["tick"], events[:seq])

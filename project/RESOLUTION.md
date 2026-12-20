@@ -2,6 +2,8 @@
 
 A challenge can expire without answering the question it raised. The [automatic monitor](REVALIDATION.md) tracks whether a rule has enough evidence right now. The [review queue](runtime/resolution.py) keeps each reopened decision pending until its original evidence passes, the required follow-up evidence arrives, all reopened prerequisites close and a designated reviewer signs.
 
+The [minimum evidence planner](MINIMUM-EVIDENCE.md) searches the permitted records for each open review and its prerequisites. It also finds the smallest shared sets for the whole queue, including ties.
+
 ## Run both profiles
 
 From `project/` use the pinned Lean toolchain and [Python environment](RECEIPTS.md). Choose a new output directory.

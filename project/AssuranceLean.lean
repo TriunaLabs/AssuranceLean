@@ -6,6 +6,7 @@ import AssuranceLean.Adequacy
 import AssuranceLean.Revalidation
 import AssuranceLean.AutomaticRevalidation
 import AssuranceLean.Resolution
+import AssuranceLean.MinimumEvidence
 import AssuranceLean.Coverage
 import AssuranceLean.Evidence
 import AssuranceLean.Payment

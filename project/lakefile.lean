@@ -45,3 +45,7 @@ lean_exe revalidate where
 lean_exe resolve_review where
   root := `ResolutionGate
   moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]
+
+lean_exe minimum_evidence where
+  root := `MinimumEvidenceGate
+  moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]

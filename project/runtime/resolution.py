@@ -202,6 +202,11 @@ class ReviewDesk:
             last, events, cases, _ = self._replay()
             return self._assess(last, events, cases, [n for n, c in cases.items() if c["receipt"] is None])
 
+    def minimum_evidence(self, *, budget=4096, joint=True):
+        """Compute all minimum evidence additions. This does not approve or close any review."""
+        from minimum_evidence import minimum_evidence
+        return minimum_evidence(self, budget=budget, joint=joint)
+
     def resolve(self, packet):
         body, _ = self._verify(packet)
         proposal = body["proposal"]

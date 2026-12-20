@@ -4,6 +4,8 @@ A research reviewer accepts an analysis on a patient cohort. A later audit repor
 
 The two synthetic profiles use the same [Lean evidence gate](AssuranceLean/Revalidation.lean), [SQLite journal](runtime/revalidation.py) and [replay](runtime/demo_revalidation.py). The research review concerns a scoped statement. The prior-use review concerns a packet for counsel. A ready result means the modeled record requirements are met. Neither workflow publishes a claim, determines a legal outcome or authorizes external action.
 
+The [review and resolution workflow](RESOLUTION.md) follows these decisions through signed review. It shows which inspections are still needed after the original evidence becomes ready again.
+
 ## Run locally
 
 From `project/`, use the pinned toolchain and [Python environment](RECEIPTS.md). Choose a fresh directory.

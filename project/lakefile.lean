@@ -41,3 +41,7 @@ lean_exe premise_review where
 lean_exe revalidate where
   root := `RevalidationGate
   moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]
+
+lean_exe resolve_review where
+  root := `ResolutionGate
+  moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]

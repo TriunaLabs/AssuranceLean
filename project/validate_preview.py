@@ -27,6 +27,7 @@ def main():
         ("coverage", python + ["test_requirement_coverage.py", str(output / "coverage.json")]),
         ("adequacy", python + ["validate_adequacy.py", str(output / "adequacy.json")]),
         ("revalidation", python + ["validate_revalidation.py", str(output / "revalidation")]),
+        ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate", "premise_review"]),
         *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
           for module in ("CaseHistory", "ExportProvenance", "Refunds", "OperationalPremises")],

@@ -17,6 +17,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented locally — [shared evidence and automatic revalidation](project/REVALIDATION.md).** Signed arrivals and scheduled deadlines reopen affected research and prior-commercial-use decisions. Local workers recover missed deadlines and preserve original receipts. Synthetic fixtures check targeted changes against full replay. Independent capture, external anchoring and reviewed policy migration remain open.
 
+**Implemented locally — [review and resolution](project/RESOLUTION.md).** Each reopened decision needs current evidence, fresh follow-up records, resolved prerequisites and a signed review. The research and prior-use examples generate Lean proofs for each closure and check that removing its inspection blocks closure.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

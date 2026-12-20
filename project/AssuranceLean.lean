@@ -3,6 +3,7 @@ import AssuranceLean.Syntax
 import AssuranceLean.Language
 import AssuranceLean.RequirementSets
 import AssuranceLean.Adequacy
+import AssuranceLean.Revalidation
 import AssuranceLean.Coverage
 import AssuranceLean.Evidence
 import AssuranceLean.Payment

@@ -135,6 +135,8 @@ Declare `assurance_adequacy` over a requirement set and inspect it with `#assura
 
 ## Evaluate an external premise
 
+The [shared evidence replay](REVALIDATION.md) shows how alternative sources, challenges and replacements affect a scoped decision over time. Its adequacy study checks which rules determine readiness.
+
 The development branch also supports `assurance_premise` and `assurance_dependency`. A premise declares its subject and observation types, tenant projection and acceptance predicate. A dependency names the external premise and a kernel-checked theorem. The runtime reports whether the scoped evidence supports applying that theorem. [Syntax, controls and trust boundary](EXTERNAL-PREMISES.md)
 
 ## Reuse a proof during discharge

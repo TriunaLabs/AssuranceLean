@@ -129,6 +129,10 @@ The CLI exits 0 after a successful inspection, 1 under `--strict` when there are
 
 Use `#assurance_dependencies` from `AssuranceLean.Dependencies` to follow an implementation through a requirement and its proofs. The refund example generates three alternative gates under the original three obligations. Five obligations still allow a refused retry after another booking. The sixth requires replay across every later sequence. The seventh rejects zero-unit requests even on supplied ledgers. Lean proves agreement on well-formed ledgers, while the generator finds differences when two rows have the same identifier and conflicting amounts. [Run the search and inspect historical outcomes](IMPACT.md)
 
+## Check specification adequacy
+
+Declare `assurance_adequacy` over a requirement set and inspect it with `#assurance_adequacy`. A study defines which inputs count and what a reviewer can observe. Two implementations may agree on a threshold while disagreeing on an exact value. The [engine guide](ADEQUACY.md) shows how to search for a witness, prove agreement, and keep an inconclusive finite search distinct from either proof.
+
 ## Evaluate an external premise
 
 The development branch also supports `assurance_premise` and `assurance_dependency`. A premise declares its subject and observation types, tenant projection and acceptance predicate. A dependency names the external premise and a kernel-checked theorem. The runtime reports whether the scoped evidence supports applying that theorem. [Syntax, controls and trust boundary](EXTERNAL-PREMISES.md)

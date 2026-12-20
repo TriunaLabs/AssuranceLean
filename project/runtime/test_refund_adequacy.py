@@ -1,5 +1,6 @@
 """End-to-end and graph regression controls for the local refund comparison."""
 from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -314,6 +315,49 @@ def check_uniform(data, modules):
                 for d in changed), "incorrect historical impact")
 
 
+def check_engine(data):
+    engine = data["engine"]
+    count = data["lawCount"]
+    scopes = engine["scopes"]
+    require(engine["schema"] == "assurance.adequacy/1" and engine["feasibleWitness"] == "baseline"
+            and not engine["unresolved"] and len(engine["requirements"]) == count, "missing feasibility")
+    reachable = scopes["fromEmpty"]
+    require(reachable["probes"] == (126 if count == 3 else 2336), "wrong domain size")
+    if count >= 6:
+        require(reachable["status"] == "provedAgreement" and
+                reachable["theorem"] == data["baseline"]["determinacy"] and
+                not any(v["differences"] for v in reachable["comparisons"]), "lost agreement on histories")
+        scope = scopes["suppliedLedger"]
+        require(scope["probes"] == (160 if count == 6 else 800), "wrong supplied-ledger domain")
+    else:
+        scope = reachable
+    require(scope["status"] == "checkedDisagreement" and scope["selected"] == data["synthesis"]["selected"],
+            "wrong scoped verdict")
+    for result, alt in zip(scope["comparisons"], data["synthesis"]["alternatives"], strict=True):
+        require(result["implementation"] == alt["name"] and result["witness"] == alt["adequacy"]["witness"]
+                and result["disagreements"] == alt["adequacy"]["disagreements"], "misbound comparison")
+
+
+def benchmark_summary(directory):
+    stages = []
+    for name in ("refund-impact", "refund-five", "refund-six", "refund-seven"):
+        report = directory / (name + ".json")
+        data = read(report)
+        check_engine(data)
+        alts = data["synthesis"]["alternatives"]
+        scopes = {k: dict(status=s["status"], probes=s["probes"],
+                          differences=[r["differences"] for r in s["comparisons"]])
+                  for k, s in data["engine"]["scopes"].items()}
+        stages.append(dict(laws=data["lawCount"], report=report.name, sha256=digest(report.read_bytes()),
+                           proposals=data["synthesis"]["enumerated"], alternatives=len(alts), scopes=scopes,
+                           signedInputs=len(data["decisions"]),
+                           changedProjections=[sum(d["changed"] for d in a["decisions"]) for a in alts]))
+    require([s["laws"] for s in stages] == [3, 5, 6, 7], "wrong refund benchmark stages")
+    with (directory / "refund-benchmark.json").open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(dict(schema="assurance.refund-benchmark/1", stages=stages), stream, indent=2)
+        stream.write("\n")
+
+
 def main(directory):
     for flags, filename, folder, check in [
         ([], "refund-impact.json", "refund-candidates", check_uniform),
@@ -327,7 +371,10 @@ def main(directory):
         subprocess.run([sys.executable, "-B", "runtime/refund_adequacy.py", *flags,
                         "--receipts", directory / "refunds", "--output", report, "--emit-dir", modules],
                        check=True, cwd=PROJECT)
-        check(read(report), modules)
+        data = read(report)
+        check_engine(data)
+        check(data, modules)
+    benchmark_summary(directory)
 
 
 if __name__ == "__main__":

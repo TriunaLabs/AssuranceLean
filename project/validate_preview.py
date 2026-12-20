@@ -25,6 +25,7 @@ def main():
         ("language-example", ["lake", "env", "lean", "../docs/LanguageWalkthrough.lean"]),
         ("joint-requirements", ["lake", "env", "lean", "../docs/JointRequirements.lean"]),
         ("coverage", python + ["test_requirement_coverage.py", str(output / "coverage.json")]),
+        ("adequacy", python + ["validate_adequacy.py", str(output / "adequacy.json")]),
         ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate", "premise_review"]),
         *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
           for module in ("CaseHistory", "ExportProvenance", "Refunds", "OperationalPremises")],

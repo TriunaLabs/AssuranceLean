@@ -13,9 +13,9 @@ Development currently uses internal implementations, automated controls and loca
 
 ## Language work for operational assurance
 
-**Next implementation priority — general-purpose specification adequacy.** Extract the search and proof checks from the [refund example](project/IMPACT.md). Let each domain supply its requirements, input assumptions, candidate implementations, state transitions and observable outcomes. Report a checked disagreement, agreement within a finite search, proved agreement on an explicit domain or an unresolved check separately. Establish that the requirements admit an implementation before claiming agreement.
+**Implemented locally — [general-purpose specification adequacy](project/ADEQUACY.md).** A study declares the requirements, permitted inputs and observations. The engine separates a checked disagreement, bounded agreement, proved agreement and unresolved evidence. The three-, five-, six- and seven-law refund stages are regression benchmarks. Synthetic union-count and evidence-routing studies exercise the same Lean interface.
 
-Keep the three-, five-, six- and seven-law refund cases as permanent regression benchmarks. Preserve the distinction between valid histories and malformed supplied ledgers. Require a second domain to run through the same engine without refund-specific logic in the shared code.
+Next, test the evidence model with missing, contested and superseded observations. Keep research-specific calculation rules and commercial-use review policy in opt-in adapters. The current examples operate on synthetic inputs.
 
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |

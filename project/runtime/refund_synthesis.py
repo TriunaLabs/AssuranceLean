@@ -1,15 +1,6 @@
 """Enumerate decision functions and materialize independent, proof-carrying refund modules."""
-from itertools import combinations, permutations, product
-
+from adequacy import decision_maps, guarded_candidates
 from records import require
-
-
-def decision_maps(labels):
-    """Every total endofunction on the Lean gate's finite result type, including identity."""
-    require(labels and len(set(labels)) == len(labels) and all(s.isidentifier() for s in labels),
-            "invalid decision constructors")
-    for values in product(labels, repeat=len(labels)):
-        yield dict(zip(labels, values))
 
 
 def definition(name, mapping):
@@ -42,46 +33,21 @@ def guard_term(guard):
 
 
 def conditional_candidates(labels, probes, observations, features, *, law_count=5):
-    """Search every directed single-result change under zero, one or two signed tests."""
-    require(len(probes) == len(observations) == len(features), "incomplete condition inputs")
-    rejected, survivors, equivalent = [], [], []
-    seen = {}
-    for size in range(3):
-        for keys in combinations(EXTENDED_ATOMS if law_count >= 7 else ATOMS, size):
-            for values in product([True, False], repeat=size):
-                guard = dict(zip(keys, values))
-                active = [i for i, row in enumerate(features)
-                          if all(row[k] == value for k, value in guard.items())]
-                for old, new in permutations(labels, 2):
-                    mapping = {d: new if d == old else d for d in labels}
-                    spec = dict(guard=guard, mapping=mapping)
-                    changes = tuple(i for i in active if observations[i]["decision"] == old)
-                    # These are finite screening tests. Only universal Lean proofs admit a gate.
-                    for i in changes:
-                        if "book" in (old, new):
-                            reason = "refund_book_iff"
-                        elif law_count >= 7 and features[i]["zero"] and new != "refuse":
-                            reason = "refuses_zero_units"
-                        elif new == "replay" and not features[i]["present"]:
-                            reason = "replay_requires_booking"
-                        elif old == "replay" and features[i]["newest"]:
-                            # A reachable ledger with this exact head is the post-state of its booking.
-                            reason = "acknowledges_booked_retry"
-                        elif law_count >= 6 and old == "replay" and not probes[i]["ledger"]:
-                            reason = "acknowledges_later_retry"
-                        else:
-                            continue
-                        rejected.append(dict(**spec, obligation=reason, input=probes[i]))
-                        break
-                    else:
-                        signature = (changes, new)
-                        if not changes or signature in seen:
-                            equivalent.append(dict(**spec, sameOnProbesAs=seen.get(signature, "baseline")))
-                        else:
-                            name = f"conditional-{len(survivors) + 1}"
-                            seen[signature] = name
-                            survivors.append(dict(**spec, name=name, changes=changes))
-    return survivors, rejected, equivalent
+    def violation(probe, row, old, new):
+        if "book" in (old, new):
+            return "refund_book_iff"
+        if law_count >= 7 and row["zero"] and new != "refuse":
+            return "refuses_zero_units"
+        if new == "replay" and not row["present"]:
+            return "replay_requires_booking"
+        if old == "replay" and row["newest"]:
+            return "acknowledges_booked_retry"
+        if law_count >= 6 and old == "replay" and not probe["ledger"]:
+            return "acknowledges_later_retry"
+        return None
+
+    return guarded_candidates(labels, probes, [o["decision"] for o in observations], features,
+                              EXTENDED_ATOMS if law_count >= 7 else ATOMS, violation)
 
 
 def enumerate_candidates(labels, probes, observations):

@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from adequacy import Scope, assess, observation_diff
 from records import digest, encode, read, require
 from refund_metadata import AXIOMS, GATE, NAMES, PROJECT, output, toolchain
 from refund_synthesis import (conditional_candidates, decision_term, enumerate_candidates, guard_term,
@@ -176,18 +177,8 @@ theorem violates_retry : ¬ (∀ cap ledger req, decideRefund cap ledger req = .
 
 
 def compare(generated, left, right, lean, env, alt_env):
-    differences = [i for i in range(len(generated)) if left[i] != right[i]]
-    witness = None
-    if differences:
-        i = differences[0]
-        case = generated[i]
-        witness = dict(input=case, baseline=left[i], candidate=right[i],
-                       baselineTheorem=certify(lean, env, case, left[i]),
-                       candidateTheorem=certify(lean, alt_env, case, right[i]))
-    return dict(verdict="counterexample" if differences else "noWitnessWithinBound",
-                probes=len(generated), differences=len(differences), witness=witness,
-                disagreements=[dict(input=generated[i], baseline=left[i], candidate=right[i])
-                               for i in differences])
+    return observation_diff(generated, left, right, lambda case, a, b: (
+        certify(lean, env, case, a), certify(lean, alt_env, case, b)))
 
 
 def check_targets(baseline, variant):
@@ -249,32 +240,19 @@ def analyze(candidate, history, bound, law_count=3):
         report = dict(schema="assurance.refund-impact/1", toolchain=pin, platform=platform, lawCount=law_count,
                       historyStatus="replayed" if history else "notRequested", baseline=baseline)
 
-        def evaluate(name, src, mapping=None):
-            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs, law_count=law_count)
-            diff = check_targets(baseline, variant)
-            search = compare(generated, left, right, lean, env, alt_env)
-            if persistent:
-                require(left[:reachable] == right[:reachable], "contradiction with determinacy theorem")
-                search["fromEmpty"] = dict(probes=reachable, differences=0, theorem=DETERMINACY)
-                search["suppliedLedger"] = dict(probes=len(generated) - reachable, differences=search["differences"])
-            if reject_zero:
-                for key, start, stop in [("oneRow", reachable, through_single),
-                                         ("twoRows", through_single, len(generated))]:
-                    search["suppliedLedger"][key] = dict(probes=stop - start,
-                        differences=sum(left[i] != right[i] for i in range(start, stop)))
-            if mapping is not None:
-                run([lean, "--stdin"], alt_env, retry_check(mapping))
-                search["provedBookedRetryOutcome"] = mapping["replay"]
-            decisions = historical_decisions(history, left[len(screening):], right[len(screening):], baseline, pin)
-            return dict(candidate=variant, impact=diff, decisions=decisions,
-                        adequacy=dict(**search, bound=bound, maxRequests=depth, ids=["A", "B"],
-                                      baselineRetryProof="acknowledges_booked_retry"))
+        def implementation(name, snapshot, observations):
+            return dict(name=name, proofs=snapshot["theorems"] + snapshot.get("replayLaws", []),
+                        observations=observations[:len(generated)])
 
-        if candidate:
-            return report | evaluate("candidate", candidate.read_text(encoding="utf-8"))
-
+        original = implementation("baseline", baseline, left)
+        requirements = [*NAMES, *[t["name"] for t in baseline.get("replayLaws", [])]]
+        scopes = [Scope("fromEmpty", lambda x: not x["ledger"], baseline.get("determinacy"))]
+        if persistent:
+            scopes.append(Scope("suppliedLedger", lambda x: bool(x["ledger"])))
         labels = baseline["decisionConstructors"]
-        if conditional:
+        if candidate:
+            specs = [dict(name="candidate", source=candidate.read_text(encoding="utf-8"))]
+        elif conditional:
             count = len(screening)
             specs, rejected, duplicates = conditional_candidates(labels, screening, left[:count], features[:count],
                                                                   law_count=law_count)
@@ -294,34 +272,76 @@ def analyze(candidate, history, bound, law_count=3):
             specs = [dict(mapping=m) for m in maps if any(k != v for k, v in m.items())]
             synthesis = dict(space="total decision remappings", enumerated=len(maps) + len(rejected),
                              identityExcluded=1, rejected=rejected)
-        alternatives = []
+        alternatives, implementations, environments = [], [], {}
         for spec in specs:
-            mapping = spec["mapping"]
             name = spec.get("name", f"alternative-{len(alternatives) + 1}")
-            src = materialize(source, mapping, spec.get("guard"), LAWS.read_text(encoding="utf-8"),
-                              law_count=law_count)
+            if candidate:
+                src = spec["source"]
+            else:
+                src = materialize(source, spec["mapping"], spec.get("guard"), LAWS.read_text(encoding="utf-8"),
+                                  law_count=law_count)
             print(f"Checking {name} of {len(specs)}", flush=True)
-            result = evaluate(name, src, None if conditional else mapping)
+            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs, law_count=law_count)
+            diff = check_targets(baseline, variant)
+            implementations.append(implementation(name, variant, right))
+            environments[name] = alt_env
+            decisions = historical_decisions(history, left[len(screening):], right[len(screening):], baseline, pin)
+            alt = dict(name=name, candidate=variant, impact=diff, decisions=decisions, source=src)
+            if not candidate:
+                alt["mapping"] = spec["mapping"]
+                if conditional:
+                    alt["guard"] = spec["guard"]
+                else:
+                    run([lean, "--stdin"], alt_env, retry_check(spec["mapping"]))
+            alternatives.append(alt)
+
+        def confirm(impl, case, a, b):
+            return certify(lean, env, case, a), certify(lean, environments[impl["name"]], case, b)
+
+        engine = assess(generated, scopes, original, implementations, confirm,
+                        requirements=requirements, allowed_axioms=AXIOMS)
+        report["engine"] = engine
+        # Preserve the older paired report while publishing separate domain verdicts.
+        for i, (alt, spec) in enumerate(zip(alternatives, specs, strict=True)):
+            results = [scope["comparisons"][i] for scope in engine["scopes"].values()]
+            cases = [case for result in results for case in result["disagreements"]]
+            witness = next((r["witness"] for r in results if r["witness"]), None)
+            search = dict(verdict="counterexample" if cases else "noWitnessWithinBound",
+                          witness=witness, probes=len(generated), differences=len(cases), disagreements=cases,
+                          bound=bound, maxRequests=depth, ids=["A", "B"],
+                          baselineRetryProof="acknowledges_booked_retry")
+            alt["adequacy"] = search
+            if persistent:
+                search["fromEmpty"] = dict(probes=reachable, differences=0, theorem=DETERMINACY)
+                search["suppliedLedger"] = dict(probes=len(generated) - reachable, differences=len(cases))
+            if reject_zero:
+                for key, rows, size in [("oneRow", 1, through_single - reachable),
+                                        ("twoRows", 2, len(generated) - through_single)]:
+                    search["suppliedLedger"][key] = dict(probes=size,
+                        differences=sum(len(c["input"]["ledger"]) == rows for c in cases))
             if conditional:
-                expected = [dict(input=generated[i], baseline=left[i],
-                                 candidate=dict(left[i], decision=mapping[left[i]["decision"]]))
-                            for i in spec["changes"]]
-                require(result["adequacy"]["disagreements"] == expected, "conditional gate differs from prediction")
-                result["guard"] = spec["guard"]
-            alternatives.append(dict(name=name, mapping=mapping, source=src, **result))
-        require(alternatives, "no non-identity implementations survived the proof checks")
-        # Keep the existing pairwise report for the closest behaviorally distinct gate.
+                expected = [dict(input=generated[j], baseline=left[j],
+                                 candidate=dict(left[j], decision=spec["mapping"][left[j]["decision"]]))
+                            for j in spec["changes"]]
+                require(cases == expected, "conditional gate differs from prediction")
+            elif not candidate:
+                search["provedBookedRetryOutcome"] = spec["mapping"]["replay"]
+        if not alternatives:
+            report["synthesis"] = dict(**synthesis, selected=None, alternatives=[])
+            return report
         selected = min(alternatives, key=lambda a: a["adequacy"]["differences"] or float("inf"))
         report.update({k: selected[k] for k in ("candidate", "impact", "decisions", "adequacy")})
-        report["synthesis"] = dict(**synthesis, selected=selected["name"],
-                                   selectionRule="fewest differing probes among distinct behaviors",
-                                   alternatives=alternatives)
+        if not candidate:
+            report["synthesis"] = dict(**synthesis, selected=selected["name"],
+                                       selectionRule="fewest differing probes among distinct behaviors",
+                                       alternatives=alternatives)
         return report
 
 
 def emit_sources(directory, alternatives):
     with TemporaryDirectory(dir=directory.parent) as tmp:
         root = Path(tmp) / "modules"
+        root.mkdir()
         for alternative in alternatives:
             folder = root / alternative["name"]
             folder.mkdir(parents=True)
@@ -382,8 +402,11 @@ def main():
         with args.output.open("x", encoding="utf-8", newline="\n") as f:
             json.dump(report, f, sort_keys=True, indent=2)
             f.write("\n")
-        print(json.dumps({k: v for k, v in report["adequacy"].items() if k != "disagreements"}, indent=2))
-        if history:
+        for name, scope in report["engine"]["scopes"].items():
+            print(name, scope["status"])
+        if "adequacy" in report:
+            print(json.dumps({k: v for k, v in report["adequacy"].items() if k != "disagreements"}, indent=2))
+        if history and "decisions" in report:
             print("Changed historical outcomes:", sum(d["changed"] for d in report["decisions"]),
                   "of", len(history))
     except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:

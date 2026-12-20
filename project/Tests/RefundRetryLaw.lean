@@ -61,6 +61,15 @@ run_cmd
   Lean.Elab.Command.liftTermElabM do
     Assurance.Language.auditAxioms ``acknowledges_later_retry
 
+/-- A supplied row cannot turn a zero-unit request into a replay. -/
+theorem refuses_zero_units (cap : Nat) (ledger : List Reservation) (req : Request)
+    (zero : req.units = 0) : decideRefund cap ledger req = .refuse := by
+  simp [decideRefund, zero]
+
+run_cmd
+  Lean.Elab.Command.liftTermElabM do
+    Assurance.Language.auditAxioms ``refuses_zero_units
+
 abbrev RefundGate := Nat → List Reservation → Request → Decision
 
 /-- The same commit rule as post, parameterized by the implementation. -/
@@ -120,8 +129,32 @@ theorem determined_from_empty (other : RefundGate)
   generalize decideRefund cap l req = y at book replay ⊢
   cases x <;> cases y <;> simp_all
 
+/-- Reverse a well-formed newest-first ledger to reconstruct its booking history.
+Together with determined_from_empty this covers supplied ledgers of arbitrary length. -/
+theorem valid_ledger_reachable (cap : Nat) (rows : List Request)
+    (positive : ∀ r ∈ rows, r.units ≠ 0)
+    (uniqueIds : (rows.map Request.id).Nodup)
+    (budget : total (rows.map Request.entry) ≤ cap) :
+    rows.reverse.foldl (post cap) [] = rows.map Request.entry := by
+  induction rows with
+  | nil => rfl
+  | cons r rows ih =>
+    simp only [List.map_cons, List.nodup_cons] at uniqueIds
+    have enough : r.units + total (rows.map Request.entry) ≤ cap := by
+      simpa [total, Request.entry] using budget
+    have fresh : ∀ old ∈ rows.map Request.entry, old.operation ≠ r.id := by
+      intro old member
+      obtain ⟨other, belongs, rfl⟩ := List.mem_map.mp member
+      exact fun eq => uniqueIds.1 (List.mem_map.mpr ⟨other, belongs, eq⟩)
+    have book := (refund_book_iff cap (rows.map Request.entry) r).mpr
+      ⟨positive r (by simp), fresh, enough⟩
+    have tail := ih (fun x h => positive x (List.mem_cons_of_mem _ h)) uniqueIds.2
+      (Nat.le_trans (Nat.le_add_left ..) enough)
+    simp [List.foldl_append, tail, post, book]
+
 run_cmd
   Lean.Elab.Command.liftTermElabM do
     Assurance.Language.auditAxioms ``determined_from_empty
+    Assurance.Language.auditAxioms ``valid_ledger_reachable
 
 end AssuranceRuntime.Refunds

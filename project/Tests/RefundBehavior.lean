@@ -37,7 +37,7 @@ def features (p : Probe) : Json :=
   let req := p.request
   Json.mkObj [("newest", toJson (ledger.head? == some req.entry)),
     ("singleUnit", toJson (req.units == 1)), ("full", toJson (total ledger == p.captured)),
-    ("present", toJson (ledger.contains req.entry))]
+    ("present", toJson (ledger.contains req.entry)), ("zero", toJson (req.units == 0))]
 
 def observe (p : Probe) : Lean.Json :=
   let d := match outcome p with

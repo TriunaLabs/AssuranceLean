@@ -1,6 +1,40 @@
 # Which changes matter to a refund decision?
 
-**The sixth requirement fixes the decision on every history that starts empty.** AssuranceLean can still generate gates that pass all six proofs and disagree on an externally supplied ledger that contains a zero-unit booking.
+**The seventh requirement rules out zero-unit replays on any ledger.** Two generated gates still disagree with the original when supplied rows give different amounts for the same identifier. This state cannot arise through the modeled booking process.
+
+## Seven requirements and conflicting ledger entries
+
+The [seventh law](Tests/RefundRetryLaw.lean), `refuses_zero_units`, requires refusal for every zero-unit request, for any capture and ledger. The original gate already behaved this way. Lean refutes the law for each of the three six-law alternatives using its earlier witness.
+
+Consider a capture of three units with two supplied rows, newest first. They record A for two units and A for one unit. Now request A for one unit.
+
+| Gate | Decision | Reason |
+| --- | --- | --- |
+| Original | Refuse | The first row with ID A has a different amount. |
+| Generated gate 1 | Replay | The request is for one unit and an exact entry exists. |
+| Generated gate 2 | Replay | The request is positive and an exact entry exists. |
+
+All three leave the total at three. The fifth law permits a replay because there is a matching entry. The sixth protects an actual booking across later requests. It cannot force a decision between conflicting supplied rows. The [signed receipt verifier](runtime/verify_receipt.py) rejects duplicate identifiers before replaying the gate.
+
+Run the seven-law search from `project/` with the pinned toolchain and [receipt environment](RECEIPTS.md). Choose fresh output paths.
+
+```sh
+python -B ../examples/partial-refunds/validate.py --receipts ../validation/seven-inputs
+python -B runtime/refund_adequacy.py --reject-zero --receipts ../validation/seven-inputs --output ../validation/refund-seven.json --emit-dir ../validation/seven-candidates
+```
+
+The search tries changing one decision value under zero, one or two conditions. It adds exact entry membership and zero units to the three earlier tests. Of 306 proposals, 202 fail a necessary condition on the probes and 102 have no new observed behavior. The two remaining gates each carry all seven proofs. Lean also checks the concrete disagreement for each. The report retains the three signed theorem records and lists the four additional proofs under `replayLaws`.
+
+| Default inputs | Gate 1 differences | Gate 2 differences |
+| --- | ---: | ---: |
+| 2,336 histories starting empty | 0 | 0 |
+| 160 single-row inputs | 0 | 0 |
+| 640 two-row inputs | 8 | 16 |
+| 20 signed receipts | 0 | 0 |
+
+The supplied cases enumerate IDs A and B, amounts and captures from zero through three, and rows whose total fits the capture. The search tries positive rows first to isolate the ID conflict. With `--bound 2`, separate three-request controls at capture three screen out proposals that would fail persistence beyond that bound.
+
+The [Lean proof](Tests/RefundRetryLaw.lean) `valid_ledger_reachable` reconstructs any newest-first list of refund requests with positive amounts, unique identifiers and a total within the capture. Booking the rows in reverse order from empty produces the exact ledger. Together with `determined_from_empty`, this proves agreement for **every** such ledger under the modeled commit rule, regardless of search bounds.
 
 ## Six requirements and the boundary of the guarantee
 

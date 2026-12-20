@@ -30,23 +30,24 @@ def decision_term(probe):
             f"{request_term(probe['request'])}")
 
 
-# Boolean expressions evaluated by RefundBehavior.features on reachable ledgers.
+# Boolean expressions evaluated by RefundBehavior.features on each ledger.
 ATOMS = {"newest": "ledger.head? == some r.entry", "singleUnit": "r.units == 1",
          "full": "total ledger == captured"}
+EXTENDED_ATOMS = {"present": "ledger.contains r.entry", **ATOMS, "zero": "r.units == 0"}
 
 
 def guard_term(guard):
-    return " && ".join(("" if value else "!") + f"({ATOMS[key]})"
+    return " && ".join(("" if value else "!") + f"({EXTENDED_ATOMS[key]})"
                        for key, value in guard.items()) or "true"
 
 
-def conditional_candidates(labels, probes, observations, features, *, persistent=False):
+def conditional_candidates(labels, probes, observations, features, *, law_count=5):
     """Search every directed single-result change under zero, one or two signed tests."""
     require(len(probes) == len(observations) == len(features), "incomplete condition inputs")
     rejected, survivors, equivalent = [], [], []
     seen = {}
     for size in range(3):
-        for keys in combinations(ATOMS, size):
+        for keys in combinations(EXTENDED_ATOMS if law_count >= 7 else ATOMS, size):
             for values in product([True, False], repeat=size):
                 guard = dict(zip(keys, values))
                 active = [i for i, row in enumerate(features)
@@ -59,12 +60,14 @@ def conditional_candidates(labels, probes, observations, features, *, persistent
                     for i in changes:
                         if "book" in (old, new):
                             reason = "refund_book_iff"
+                        elif law_count >= 7 and features[i]["zero"] and new != "refuse":
+                            reason = "refuses_zero_units"
                         elif new == "replay" and not features[i]["present"]:
                             reason = "replay_requires_booking"
                         elif old == "replay" and features[i]["newest"]:
                             # A reachable ledger with this exact head is the post-state of its booking.
                             reason = "acknowledges_booked_retry"
-                        elif persistent and old == "replay" and not probes[i]["ledger"]:
+                        elif law_count >= 6 and old == "replay" and not probes[i]["ledger"]:
                             reason = "acknowledges_later_retry"
                         else:
                             continue
@@ -127,7 +130,7 @@ run_cmd
 """
 
 
-def materialize(source, mapping, guard=None, laws=None, *, persistent=False):
+def materialize(source, mapping, guard=None, laws=None, *, law_count=5):
     """Keep the original gate and its proof as lemmas, then transport booking through the map."""
     # Split only at declaration boundaries. The implementation and its proof are opaque to synthesis.
     declarations = ["def decideRefund ", "def post ", "theorem refund_book_iff ", "theorem refund_step_within "]
@@ -146,15 +149,19 @@ def materialize(source, mapping, guard=None, laws=None, *, persistent=False):
     origin, extra = "", ""
     if guard is not None:
         # Reuse the original replay proof inside Reference. The new gate must establish
-        # both replay laws in its own namespace, with the same statements as the baseline.
+        # the selected laws in its own namespace, with the same statements as the baseline.
         start = laws.index("theorem replay_requires_booking ")
         origin = laws[start:laws.index("run_cmd", start)]
         body = f"if {guard_term(guard)} then {body} else {original}"
         booking_proof = """unfold decideRefund
   split <;> simp only [preserves_booking, Reference.refund_book_iff]"""
-        if persistent:
+        if law_count >= 6:
             start = laws.index("theorem acknowledges_later_retry ")
             persistence = laws[start:laws.index("run_cmd", start)]
+            # The guard must imply membership whenever it can introduce a replay.
+            membership = "cases ledger <;> simp_all"
+            if guard.get("present"):
+                membership = "rename_i active\n    simp at active\n    exact active.1"
             extra = f"""
 section
 attribute [local simp] Reference.decideRefund remapDecision
@@ -169,8 +176,14 @@ theorem replay_requires_booking (cap : Nat) (ledger : List Reservation) (req : R
     (replay : decideRefund cap ledger req = .replay) : req.entry ∈ ledger := by
   unfold decideRefund at replay
   split at replay
-  · cases ledger <;> simp_all
+  · {membership}
   · exact Reference.replay_requires_booking cap ledger req replay
+"""
+            if law_count >= 7:
+                extra += """
+theorem refuses_zero_units (cap : Nat) (ledger : List Reservation) (req : Request)
+    (zero : req.units = 0) : decideRefund cap ledger req = .refuse := by
+  simp [decideRefund, Reference.decideRefund, zero]
 """
         else:
             extra = """

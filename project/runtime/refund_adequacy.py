@@ -25,6 +25,7 @@ DECIDE = "AssuranceRuntime.Refunds.decideRefund"
 LAWS = PROJECT / "Tests/RefundRetryLaw.lean"
 REPLAY = ["AssuranceRuntime.Refunds." + n for n in ("acknowledges_booked_retry", "replay_requires_booking")]
 PERSISTENCE = "AssuranceRuntime.Refunds.acknowledges_later_retry"
+ZERO_RULE = "AssuranceRuntime.Refunds.refuses_zero_units"
 DETERMINACY = "AssuranceRuntime.Refunds.determined_from_empty"
 
 
@@ -42,6 +43,19 @@ def supplied_ledgers(bound):
     for cap in range(bound + 1):
         for i, n, j, m in product("AB", range(cap + 1), "AB", range(bound + 1)):
             yield dict(captured=cap, ledger=[dict(id=i, units=n)], history=[], request=dict(id=j, units=m))
+
+
+def supplied_pairs(bound):
+    # Try positive rows first so a duplicate ID can be isolated from malformed amounts.
+    for positive in (True, False):
+        for cap in range(bound + 1):
+            for n in range(cap + 1):
+                for m in range(cap - n + 1):
+                    if (min(n, m) > 0) != positive:
+                        continue
+                    for i, j, k, units in product("AB", "AB", "AB", range(bound + 1)):
+                        yield dict(captured=cap, ledger=[dict(id=i, units=n), dict(id=j, units=m)],
+                                   history=[], request=dict(id=k, units=units))
 
 
 def load_history(directory, roots_path):
@@ -71,7 +85,7 @@ def run(command, env, stdin=None):
     return result.stdout
 
 
-def build(folder, src, prefix, inputs, *, conditional=False, baseline=False, persistent=False):
+def build(folder, src, prefix, inputs, *, law_count, baseline=False):
     # Keep both versions' logical module names and compile all downstream proof declarations afresh.
     runtime = folder / "AssuranceRuntime"
     runtime.mkdir(parents=True)
@@ -84,8 +98,8 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False, per
     shutil.copy2(PROJECT / "AssuranceRuntime/RefundRequirement.lean", runtime)
     modules = ["Refunds", "RefundRequirement"]
     driver = PROJECT / "Tests/RefundBehavior.lean"
-    replay_laws = REPLAY + ([PERSISTENCE] if persistent else [])
-    if conditional:
+    replay_laws = [*REPLAY, PERSISTENCE, ZERO_RULE][:law_count - len(NAMES)]
+    if replay_laws:
         # The baseline's extra proofs live outside the signed gate. Generated
         # modules carry their own proofs under the same declaration names.
         code = driver.read_text(encoding="utf-8")
@@ -98,7 +112,7 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False, per
 #assurance_dependencies [{', '.join(replay_laws)}]
   within [AssuranceRuntime.Refunds, AssuranceRuntime.LLMContracts.Spending]
 """
-        if persistent and baseline:
+        if law_count >= 6 and baseline:
             code += f"#assurance_dependencies [{DETERMINACY}] within [AssuranceRuntime.Refunds]\n"
         driver.write_text(code, encoding="utf-8")
     for name in modules:
@@ -107,13 +121,13 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False, per
     raw = run([lean, "--run", driver], env, encode(inputs).decode() + "\n")
     graph_text, *additional, results_text = raw.splitlines()
     graph = fingerprint(json.loads(graph_text))
-    if conditional:
+    if replay_laws:
         for name, node in fingerprint(json.loads(additional.pop(0))).items():
             graph.setdefault(name, node)
     results = json.loads(results_text)
     require(len(results["outcomes"]) == len(inputs), "incomplete probe results")
     proofs = []
-    for name in [*NAMES, LINK] + (replay_laws if conditional else []):
+    for name in [*NAMES, LINK, *replay_laws]:
         node = graph[name]
         require(node["kind"] == "theorem" and set(node["axioms"]) <= AXIOMS, f"invalid proof: {name}")
         proofs.append(dict(name=name, statementSha256=node["typeSha256"], axioms=node["axioms"]))
@@ -121,9 +135,9 @@ def build(folder, src, prefix, inputs, *, conditional=False, baseline=False, per
                     decisionConstructors=results["decisions"],
                     kernelChecked=["AssuranceRuntime." + m for m in modules],
                     theorems=proofs[:len(NAMES)], requirementProof=proofs[len(NAMES)])
-    if conditional:
+    if replay_laws:
         snapshot["replayLaws"] = proofs[len(NAMES) + 1:]
-    if persistent and baseline:
+    if law_count >= 6 and baseline:
         proof, = additional
         node = fingerprint(json.loads(proof))[DETERMINACY]
         require(node["kind"] == "theorem" and set(node["axioms"]) <= AXIOMS, "invalid determinacy proof")
@@ -206,38 +220,52 @@ def historical_decisions(history, left, right, baseline, pin):
     return decisions
 
 
-def analyze(candidate, history, bound, conditional=False, persistent=False):
+def analyze(candidate, history, bound, law_count=3):
     pin, platform = toolchain(PROJECT)
     prefix = Path(output(["lake", "env", "lean", "--print-prefix"], PROJECT))
     source = SOURCE.read_text(encoding="utf-8")
-    conditional = conditional or persistent
+    conditional, persistent, reject_zero = law_count >= 5, law_count >= 6, law_count >= 7
     depth = 3 if conditional else 2
     generated = list(probes(bound, depth))
     reachable = len(generated)
     if persistent:
         generated.extend(supplied_ledgers(bound))
-    inputs = generated + [dict(p["input"]["envelope"], history=[]) for _, p in history]
+    through_single = len(generated)
+    if reject_zero:
+        generated.extend(supplied_pairs(bound))
+    # At cap two some guards can fire only on malformed ledgers in the probes,
+    # yet fail persistence on a larger capture. Screen them on reachable controls
+    # at cap three without mixing those controls into the reported comparison.
+    controls = []
+    if reject_zero and bound < 3:
+        controls = [p for p in probes(3, depth) if p["captured"] > bound and len(p["history"]) == 2]
+    screening = generated + controls
+    inputs = screening + [dict(p["input"]["envelope"], history=[]) for _, p in history]
     with TemporaryDirectory() as tmp:
         baseline, left, env, lean, features = build(Path(tmp) / "baseline", source, prefix, inputs,
-                                                   conditional=conditional, baseline=True, persistent=persistent)
+                                                   law_count=law_count, baseline=True)
         if not conditional:
             run([lean, LAWS], env)
-        report = dict(schema="assurance.refund-impact/1", toolchain=pin, platform=platform,
+        report = dict(schema="assurance.refund-impact/1", toolchain=pin, platform=platform, lawCount=law_count,
                       historyStatus="replayed" if history else "notRequested", baseline=baseline)
 
         def evaluate(name, src, mapping=None):
-            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs,
-                                                 conditional=conditional, persistent=persistent)
+            variant, right, alt_env, _, _ = build(Path(tmp) / name, src, prefix, inputs, law_count=law_count)
             diff = check_targets(baseline, variant)
             search = compare(generated, left, right, lean, env, alt_env)
             if persistent:
                 require(left[:reachable] == right[:reachable], "contradiction with determinacy theorem")
                 search["fromEmpty"] = dict(probes=reachable, differences=0, theorem=DETERMINACY)
                 search["suppliedLedger"] = dict(probes=len(generated) - reachable, differences=search["differences"])
+            if reject_zero:
+                for key, start, stop in [("oneRow", reachable, through_single),
+                                         ("twoRows", through_single, len(generated))]:
+                    search["suppliedLedger"][key] = dict(probes=stop - start,
+                        differences=sum(left[i] != right[i] for i in range(start, stop)))
             if mapping is not None:
                 run([lean, "--stdin"], alt_env, retry_check(mapping))
                 search["provedBookedRetryOutcome"] = mapping["replay"]
-            decisions = historical_decisions(history, left[len(generated):], right[len(generated):], baseline, pin)
+            decisions = historical_decisions(history, left[len(screening):], right[len(screening):], baseline, pin)
             return dict(candidate=variant, impact=diff, decisions=decisions,
                         adequacy=dict(**search, bound=bound, maxRequests=depth, ids=["A", "B"],
                                       baselineRetryProof="acknowledges_booked_retry"))
@@ -247,15 +275,17 @@ def analyze(candidate, history, bound, conditional=False, persistent=False):
 
         labels = baseline["decisionConstructors"]
         if conditional:
-            count = len(generated)
-            specs, rejected, duplicates = conditional_candidates(labels, generated, left[:count], features[:count],
-                                                                  persistent=persistent)
+            count = len(screening)
+            specs, rejected, duplicates = conditional_candidates(labels, screening, left[:count], features[:count],
+                                                                  law_count=law_count)
             synthesis = dict(space="guarded single decision substitutions", rejected=rejected,
                              equivalentOnProbes=duplicates, enumerated=len(specs) + len(rejected) + len(duplicates))
+            if controls:
+                synthesis["extraScreening"] = dict(probes=len(controls), captured=3, requests=3)
             if persistent:
                 found, failures, same = conditional_candidates(labels, generated[:reachable], left[:reachable],
-                                                               features[:reachable], persistent=True)
-                require(not found, "unexpected reachable candidate under the six laws")
+                                                               features[:reachable], law_count=law_count)
+                require(not found, "unexpected reachable candidate under persistence")
                 synthesis["fromEmpty"] = dict(probes=reachable, rejected=failures, equivalentOnProbes=same,
                                               alternatives=[], theorem=DETERMINACY)
         else:
@@ -269,7 +299,7 @@ def analyze(candidate, history, bound, conditional=False, persistent=False):
             mapping = spec["mapping"]
             name = spec.get("name", f"alternative-{len(alternatives) + 1}")
             src = materialize(source, mapping, spec.get("guard"), LAWS.read_text(encoding="utf-8"),
-                              persistent=persistent)
+                              law_count=law_count)
             print(f"Checking {name} of {len(specs)}", flush=True)
             result = evaluate(name, src, None if conditional else mapping)
             if conditional:
@@ -307,12 +337,17 @@ def main():
     parser.add_argument("--receipts", type=Path, help="also compare the signed receipts from a refund replay directory")
     parser.add_argument("--roots", type=Path, help="trusted public root for the supplied receipts")
     laws = parser.add_mutually_exclusive_group()
-    laws.add_argument("--conditional", action="store_true", help="search guarded changes under five laws")
-    laws.add_argument("--persistent", action="store_true", help="check six laws on histories and supplied ledgers")
+    parser.set_defaults(law_count=3)
+    laws.add_argument("--conditional", dest="law_count", action="store_const", const=5,
+                      help="search guarded changes under five laws")
+    laws.add_argument("--persistent", dest="law_count", action="store_const", const=6,
+                      help="check six laws on histories and supplied ledgers")
+    laws.add_argument("--reject-zero", dest="law_count", action="store_const", const=7,
+                      help="require zero-unit refusal and test one- and two-row ledgers under seven laws")
     parser.add_argument("--bound", type=int, choices=range(1, 11), help="amount limit (default 3 conditional, 2 uniform)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    guarded = args.conditional or args.persistent
+    guarded = args.law_count >= 5
     if guarded and args.candidate:
         parser.error("guarded searches generate their own candidates")
     if guarded and args.bound == 1:
@@ -325,12 +360,12 @@ def main():
         output(["lake", "build", "+AssuranceLean.Dependencies", "+AssuranceRuntime.RefundRequirement",
                 "refund_gate"], PROJECT)
         history = load_history(args.receipts, args.roots)
-        report = analyze(args.candidate, history, args.bound or (3 if guarded else 2), guarded, args.persistent)
+        report = analyze(args.candidate, history, args.bound or (3 if guarded else 2), args.law_count)
         if "synthesis" in report:
             search = report["synthesis"]
             if args.emit_dir:
                 emit_sources(args.emit_dir, search["alternatives"])
-            if args.persistent:
+            if args.law_count >= 6:
                 print("Lean proved agreement for every finite history starting empty.")
                 print("The following differences use externally supplied ledgers.")
             print(f"{search['enumerated']} proposals, {len(search['rejected'])} rejected, "

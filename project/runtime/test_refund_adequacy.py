@@ -5,11 +5,11 @@ from pathlib import Path
 import subprocess
 import sys
 
-from records import digest, read, require
+from records import digest, encode, read, require
 from refund_adequacy import (DECIDE, DETERMINACY, LINK, NAMES, PERSISTENCE, PROJECT, REPLAY, REQUIREMENT,
-                             check_targets, compare, run)
+                             ZERO_RULE, check_targets, compare, run)
 from refund_synthesis import decision_maps, request_term
-from verify_receipt import row
+from verify_receipt import input_envelope, row
 from requirement_impact import impact
 
 
@@ -204,6 +204,79 @@ def check_persistent(data, directory, previous):
                 "a historical outcome changed")
 
 
+def refute_zero_rule(alt):
+    probe = alt["adequacy"]["witness"]["input"]
+    req = request_term(probe["request"])
+    cap = probe["captured"]
+    require(probe["ledger"] == [probe["request"]] and probe["request"]["units"] == 0,
+            "missing original zero-unit witness")
+    proof = f"""
+open AssuranceRuntime.Refunds
+theorem fails_zero_rule : ¬ (∀ cap ledger (req : Request), req.units = 0 →
+    decideRefund cap ledger req = .refuse) := by
+  intro law
+  have result := law {cap} [Request.entry {req}] {req} rfl
+  have actual : decideRefund {cap} [Request.entry {req}] {req} = .replay := by decide
+  rw [actual] at result
+  contradiction
+#print axioms fails_zero_rule
+"""
+    output = run(["lake", "env", "lean", "--stdin"], os.environ, alt["source"] + proof)
+    require("does not depend on any axioms" in output, "unchecked zero-unit refutation")
+
+
+def check_seven(data, directory, previous):
+    baseline, search = data["baseline"], data["synthesis"]
+    require(data["lawCount"] == 7 and len(baseline["theorems"]) == 3 and
+            [t["name"] for t in baseline["replayLaws"]] == [*REPLAY, PERSISTENCE, ZERO_RULE],
+            "missing zero-unit law")
+    require(baseline["determinacy"]["name"] == DETERMINACY and
+            search["fromEmpty"]["alternatives"] == [], "lost agreement from empty")
+    require((search["enumerated"], len(search["rejected"]), len(search["equivalentOnProbes"]),
+             len(search["alternatives"])) == (306, 202, 102, 2), "unexpected seven-law search")
+    for old in previous["synthesis"]["alternatives"]:
+        require(any(f["guard"] == old["guard"] and f["mapping"] == old["mapping"] and
+                    f["obligation"] == "refuses_zero_units" for f in search["rejected"]),
+                "previous zero-unit alternative survived")
+        refute_zero_rule(old)
+    require(sorted(a["adequacy"]["differences"] for a in search["alternatives"]) == [8, 16],
+            "missing conditional behaviors")
+    for alt in search["alternatives"]:
+        gate, checks = alt["candidate"], alt["adequacy"]
+        require(check_targets(baseline, gate) == alt["impact"] and
+                "AssuranceRuntime.Refunds" in gate["kernelChecked"] and
+                any(c["declaration"] == DECIDE for c in alt["impact"]["affected"][ZERO_RULE]),
+                "unchecked seventh proof or missing gate dependency")
+        source = (directory / alt["name"] / "Refunds.lean").read_bytes()
+        require(source == alt["source"].encode() and digest(source) == gate["sourceSha256"],
+                "emitted source differs from checked source")
+        require(checks["fromEmpty"] == dict(probes=2336, differences=0, theorem=DETERMINACY) and
+                checks["suppliedLedger"]["oneRow"] == dict(probes=160, differences=0) and
+                checks["suppliedLedger"]["twoRows"] == dict(probes=640, differences=checks["differences"]),
+                "incorrect scope of disagreement")
+        w = checks["witness"]
+        require(all(r["units"] > 0 for r in w["input"]["ledger"]) and
+                w["baselineTheorem"]["statement"].endswith("= .refuse") and
+                w["candidateTheorem"]["statement"].endswith("= .replay"), "missing positive-row witness")
+        for case in checks["disagreements"]:
+            p = case["input"]
+            first, second = p["ledger"]
+            require(first["id"] == second["id"] and first["units"] != second["units"] and
+                    p["request"] == second and second["units"] > 0 and
+                    case["baseline"]["decision"] == "refuse" and
+                    case["candidate"] == dict(case["baseline"], decision="replay"), "unexpected divergence")
+            envelope = {k: p[k] for k in ("captured", "ledger", "request")}
+            try:
+                input_envelope(dict(envelope=envelope, sha256=digest(encode(envelope))))
+            except ValueError as exc:
+                require(str(exc) == ("duplicate ledger ID" if first["units"] else "zero-unit committed row"),
+                        "wrong invalid ledger classification")
+            else:
+                raise ValueError("receipt verifier accepted conflicting rows")
+        require(len(alt["decisions"]) == 20 and not any(d["changed"] for d in alt["decisions"]),
+                "a signed outcome changed")
+
+
 def check_uniform(data, modules):
     check_synthesis(data, modules)
     baseline, candidate = data["baseline"], data["candidate"]
@@ -247,6 +320,8 @@ def main(directory):
         (["--conditional"], "refund-five.json", "five-candidates", check_conditional),
         (["--persistent"], "refund-six.json", "six-candidates",
          lambda data, modules: check_persistent(data, modules, read(directory / "refund-five.json"))),
+        (["--reject-zero"], "refund-seven.json", "seven-candidates",
+         lambda data, modules: check_seven(data, modules, read(directory / "refund-six.json"))),
     ]:
         report, modules = directory / filename, directory / folder
         subprocess.run([sys.executable, "-B", "runtime/refund_adequacy.py", *flags,

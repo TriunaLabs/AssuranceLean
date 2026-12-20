@@ -19,6 +19,8 @@ The validator builds both gates, tests stale and unauthorized submissions, runs 
 
 ## What can close a review?
 
+Use [graph-derived obligations](OBLIGATIONS.md) to infer which failed premises need fresh checks from the original requirements. The explicit plans below provide a separate option for domain-specific follow-ups.
+
 The [example policies](runtime/demo_resolution.py) specify illustrative obligations. The engine checks the supplied policy and lists unmet groups. A domain owner would decide which records are sufficient for an actual review.
 
 | Reopened rule | Follow-up evidence | Review order |

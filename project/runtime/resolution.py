@@ -51,8 +51,16 @@ def _groups(pins, result, key):
 class ReviewDesk:
     """Every case is identified by scope, decision revision and reopening batch."""
 
-    def __init__(self, ledger, requirements, reviewer, *, readonly=False):
+    @classmethod
+    def from_graph(cls, ledger, reviewer, catalog=(), *, readonly=False):
+        """Use a flat catalogue of possible observations without per-decision remedies."""
+        from obligations import Derivation
+        return cls(ledger, {}, reviewer, readonly=readonly, derivation=Derivation(ledger.policy, tuple(catalog)))
+
+    def __init__(self, ledger, requirements, reviewer, *, readonly=False, derivation=None):
         self.ledger, self.db, self.scope = ledger, ledger.db, ledger.scope
+        self.derivation = derivation
+        require(derivation is None or not requirements, "choose one resolution policy")
         policy = ledger.policy
         # Validate the Ed25519 key format and separation from all four evidence roles.
         for role in ("ci", "service"):
@@ -71,7 +79,8 @@ class ReviewDesk:
                     require(slots.setdefault(pin.slot, pin) == pin, "inconsistent follow-up revision")
             self.remedies[rule] = [[p.wire() for p in group] for group in groups]
         self.engine = digest(GATE.read_bytes())
-        self.config = fingerprint([ledger.config, self.engine, self.roots, self.remedies])
+        plan = self.remedies if derivation is None else derivation.config
+        self.config = fingerprint([ledger.config, self.engine, self.roots, plan])
         self._cache = {}
         if not readonly:
             self.db.executescript(SCHEMA)
@@ -104,6 +113,11 @@ class ReviewDesk:
                 self._cache[keys[name]] = result
         return {n: self._cache[key] for n, key in keys.items()}
 
+    def _requirements(self, name, cases):
+        if self.derivation is None:
+            return self.remedies.get(name, [])
+        return [d["options"] for d in cases[name]["duties"]]
+
     def _assess(self, batch, events, cases, names, approved=False):
         facts = [dict(pin=e["pin"], seq=e["seq"], kind=e["kind"], start=e["start"], expiry=e.get("expiry", 0))
                  for e in events[:batch["sequence"]]]
@@ -112,7 +126,7 @@ class ReviewDesk:
             parents[name] = {p: cases[p]["receipt"] for p in self.parents[name] if p in cases}
             queries[name] = dict(opened=cases[name]["sequence"], cutoff=batch["sequence"], atTime=batch["tick"],
                                  facts=facts, pending=[p for p, proof in parents[name].items() if proof is None],
-                                 approved=approved, remedy=self.remedies.get(name, []),
+                                 approved=approved, remedy=self._requirements(name, cases),
                                  original=[[p.wire() for p in group] for _, group in self.ledger.policy.paths[name]])
         reviews = {}
         for name, result in self._lean(queries).items():
@@ -122,8 +136,10 @@ class ReviewDesk:
                 item["path"] = list(path)
             view = dict(original=base, followUp=_groups(q["remedy"], result, "remedy"),
                         prerequisites=parents[name], pending=q["pending"], eligible=result["eligible"],
-                        configured=bool(q["remedy"]), openedAt=cases[name]["tick"],
+                        configured=bool(q["remedy"]) and all(q["remedy"]), openedAt=cases[name]["tick"],
                         openedAfter=cases[name]["sequence"], cause=cases[name]["cause"])
+            if self.derivation is not None:
+                view["obligations"] = cases[name]["duties"]
             proposal = dict(scope=self.scope, config=self.config, rule=name, opening=cases[name]["opening"],
                             batch=batch["number"], head=fingerprint(batch), assessment=fingerprint(view))
             reviews[name] = dict(**view, proposal=proposal, closed=result["closed"])
@@ -133,15 +149,19 @@ class ReviewDesk:
 
     def _step(self, batch, events, cases):
         # Closure support can lapse even when the original policy still passes.
+        previous = cases.copy()
         lost = set(batch["reopened"])
         closed = [n for n, c in cases.items() if c["receipt"] is not None]
-        for name, view in self._assess(batch, events, cases, closed).items():
+        reviewed = self._assess(batch, events, cases, closed)
+        for name, view in reviewed.items():
             if not view["eligible"]:
                 lost.add(name)
         lost.update({n for n in closed if any(p in lost for p in self.parents[n])})
         for name in sorted(lost):
             cases[name] = dict(opening=batch["number"], sequence=batch["sequence"], tick=batch["tick"],
                                cause=batch["causes"], receipt=None)
+        if self.derivation is not None:
+            self.derivation.update(batch, events, cases, previous, reviewed)
 
     def _accept(self, batch, events, cases, packet, tick, previous):
         body, signer = self._verify(packet)

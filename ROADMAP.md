@@ -21,6 +21,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented locally — [minimum additional evidence](project/MINIMUM-EVIDENCE.md).** Lean searches each decision and its open prerequisites, then the whole queue. It identifies tied minimum sets, shared observations and cases where no permitted addition can clear the blocker at the current tick.
 
+**Implemented locally — [derived evidence obligations](project/OBLIGATIONS.md).** Lean follows required dependencies to failed evidence groups and matches fresh observations without a prescribed remedy list for each decision. Research and prior-use examples check the paths, shared minima and signed closures.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

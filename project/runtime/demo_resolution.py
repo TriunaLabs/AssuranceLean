@@ -4,14 +4,12 @@ from dataclasses import replace
 import json
 from pathlib import Path
 
-from securesystemslib.dsse import Envelope
-from securesystemslib.signer import CryptoSigner
-
 from demo_automatic_revalidation import baseline, CLOCK, connect, DemoClock, PROFILES
 from demo_revalidation import profile, sign
 from records import digest, encode, read, require, write
-from resolution import MEDIA, ReviewDesk
-from revalidation import Ledger, Pin, Policy, ROLES
+from resolution import ReviewDesk
+from revalidation import Ledger, Pin, Policy
+from review_signing import approve, credentials
 
 # These requirements are inputs supplied by the domain owner.
 REMEDIES = {
@@ -26,12 +24,6 @@ REMEDIES = {
         ("backup-check", "Independent reconciliation of the backup log with operation 8"),
     ],
 }
-
-
-def credentials():
-    keys = {role: CryptoSigner.generate_ed25519() for role in [*ROLES.values(), "reviewer"]}
-    public = {role: dict(id=k.public_key.keyid, key=k.public_key.to_dict()) for role, k in keys.items()}
-    return keys, dict(reviewer=public.pop("reviewer"), roots={"keys": public})
 
 
 class Example:
@@ -74,12 +66,6 @@ class Example:
         token = f"{pin.predicate}-{pin.source}-{pin.revision}"
         self.ledger.append(sign(keys, "observe", token, pin, self.clock.tick,
                                 expiry=expiry, observation=self.values[pin]))
-
-
-def approve(keys, review, reason="Reviewed the attached evidence and dependency paths"):
-    packet = Envelope(encode(dict(proposal=review["proposal"], reason=reason)), MEDIA, {})
-    packet.sign(keys["reviewer"])
-    return packet.to_dict()
 
 
 def exercise(ex, keys):

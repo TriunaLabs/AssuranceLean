@@ -19,6 +19,8 @@ The first command builds the planner, exercises the host and Lean controls, runs
 
 ## Reading the results
 
+The same search works with [automatically derived obligations](OBLIGATIONS.md). That workflow supplies the failed evidence groups and their permitted alternatives directly from the graph and catalogue.
+
 Use `desk.minimum_evidence()` on a [ReviewDesk](runtime/resolution.py). No proposed bundle is needed. Each decision in `decisions` has an evidence count including all its open prerequisites. `joint` considers the union, counting a shared observation once. To skip the combined calculation pass `joint=False`.
 
 | Status | Meaning |

@@ -36,12 +36,13 @@ def _problem(desk, events, cases, order, tick):
         occupied[pin.slot] = pin
     for name in order:
         groups = [[pin.wire() for pin in group] for _, group in desk.ledger.policy.paths[name]]
-        for group in desk.remedies.get(name, []):
+        remedy = desk._requirements(name, cases)
+        for group in remedy:
             for wire in group:
                 pin = decode_pin(wire, desk.ledger.policy.scope)
                 require(occupied.get(pin.slot, pin) == pin, "follow-up revision bound to different bytes")
         goals.append(dict(name=name, needs=[p for p in desk.parents[name] if p in order],
-                          opened=cases[name]["sequence"], original=groups, remedy=desk.remedies.get(name, [])))
+                          opened=cases[name]["sequence"], original=groups, remedy=remedy))
     facts = [dict(pin=e["pin"], seq=e["seq"], kind=e["kind"], start=e["start"], expiry=e.get("expiry", 0))
              for e in events]
     return dict(goals=goals, atTime=tick, cutoff=len(events), facts=facts)

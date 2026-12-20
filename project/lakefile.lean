@@ -49,3 +49,7 @@ lean_exe resolve_review where
 lean_exe minimum_evidence where
   root := `MinimumEvidenceGate
   moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]
+
+lean_exe derive_obligations where
+  root := `ObligationGate
+  moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]

@@ -4,6 +4,8 @@ A specification can be feasible and still allow different answers to the same qu
 
 The [native engine](AssuranceLean/Adequacy.lean) works with existing versioned `RequirementSet` declarations. The [host search](runtime/adequacy.py) enumerates functions, screens guarded substitutions and compares independently checked implementations. The host delegates proof construction and execution to domain adapters. Refunds exercise both layers.
 
+The [evidence adequacy examples](EVIDENCE-ADEQUACY.md) use the same engine to find approved reviews that leave a stronger claim unsupported. Lean searches for a minimum set of checks and shows what slips through if each one is removed.
+
 ## Read the result
 
 | Finding | Required evidence |

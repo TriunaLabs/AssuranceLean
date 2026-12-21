@@ -4,6 +4,8 @@ The [review desk](RESOLUTION.md) can derive follow-up obligations directly from 
 
 This is a review policy choice. The original graph determines which premises failed and which decisions depend on them. The need for a fresh inspection comes from the inference rule. A requirement for an independent transaction record, a new experiment or a corrected statement has to appear in the policy if it is to be enforced. The earlier explicit review plans remain available.
 
+To test whether a claim needs additional premises beyond this graph, run the [evidence adequacy search](EVIDENCE-ADEQUACY.md) on the same signed history.
+
 ## Run the examples
 
 From `project/`, with the pinned Lean and [Python environment](RECEIPTS.md), choose a fresh directory.

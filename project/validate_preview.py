@@ -30,6 +30,8 @@ def main():
         ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("minimum-evidence", python + ["validate_minimum_evidence.py", str(output / "minimum-evidence")]),
         ("obligations", python + ["validate_obligations.py", str(output / "obligations")]),
+        ("evidence-adequacy", python + ["validate_evidence_adequacy.py", str(output / "evidence-adequacy"),
+                                        "--source", str(output / "obligations")]),
         ("gates", ["lake", "build", "case_history", "observe_signed_export", "refund_gate", "premise_review"]),
         *[("kernel-" + module, ["lake", "env", "leanchecker", "AssuranceRuntime." + module])
           for module in ("CaseHistory", "ExportProvenance", "Refunds", "OperationalPremises")],

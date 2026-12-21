@@ -32,8 +32,13 @@ def encode_solutions(solutions):
 
 
 def encode_observations(name, solutions, observations):
-    states, edges, definitions, replays = {}, {}, [], []
     targets = sorted({p["target"] for s in solutions for p in s["alternatives"]})
+    return encode_replays(name, targets, observations)
+
+
+def encode_replays(name, targets, observations):
+    states, edges, definitions, replays = {}, {}, [], []
+    shared = {}
     expected = [f"schedule-{i}" for i in range(696)] + [f"live-{i}" for i in range(8)]
     for j in targets:
         profile = observations[j]["profiles"][name]
@@ -53,13 +58,17 @@ def encode_observations(name, solutions, observations):
         # the exact edge list from the independently recovered live history.
         lookup = {trace: i for i, trace in enumerate(controls)}
         live = [f"({lookup[trace]}, {trace})" for trace in runs[696:]]
-        chunks = []
-        for start in range(0, len(controls), 32):
-            chunk = f"run{j}_{start}"
-            chunks.append(chunk)
-            definitions.append(f"def {chunk} : List (List Edge) := [\n  " +
-                               ",\n  ".join(controls[start:start+32]) + "]")
-        replays.append(f"⟨{j}, [{', '.join(chunks)}].flatten, [{', '.join(live)}]⟩")
+        key = tuple(controls)
+        if key not in shared:
+            chunks = []
+            for start in range(0, len(controls), 32):
+                chunk = f"run{j}_{start}"
+                chunks.append(chunk)
+                definitions.append(f"def {chunk} : List (List Edge) := [\n  " +
+                                   ",\n  ".join(controls[start:start+32]) + "]")
+            shared[key] = f"histories{j}"
+            definitions.append(f"def histories{j} : List (List Edge) := [{', '.join(chunks)}].flatten")
+        replays.append(f"⟨{j}, {shared[key]}, [{', '.join(live)}]⟩")
     return ([f"def s{i} : Row := {text}" for text, i in states.items()] +
             [f"def e{i} : Edge := {text}" for text, i in edges.items()] +
             definitions + ["def fresh : List Replay := [\n  " + ",\n  ".join(replays) + "]"])

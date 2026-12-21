@@ -11,6 +11,7 @@ from concurrent_checks import check_schedules
 from store_proofs import generate, summarize
 import variant_proofs
 import repair_proofs
+import structural_proofs
 
 
 def supported(state, expected):
@@ -98,7 +99,7 @@ def main():
         env = dict(os.environ, LEAN_PATH=os.pathsep.join([folder, str(PROJECT / ".lake/build/lib/lean")]))
         for module in ["AssuranceLean.StateGraph", "AssuranceLean.Concurrent", "Tests.EvidenceAdequacy",
                        "Tests.TemporalAdequacy", "Tests.ConcurrentAdequacy", "Tests.StoreConformance",
-                       "Tests.TransactionAlternatives", "Tests.TransactionRepairs"]:
+                       "Tests.TransactionAlternatives", "Tests.TransactionRepairs", "Tests.StructuralRepairs"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -146,9 +147,21 @@ def main():
         run(checker, "RepairReplay", env=env)
         checked.append("RepairReplay")
         repaired = repair_proofs.summarize(repairs, variants)
+        structural = output / "structural"
+        for name in ("research", "prior-use"):
+            print("Deriving SQL edits from counterexamples for", name, flush=True)
+            log = run(sys.executable, "-X", "utf8", "-B", "runtime/test_structural_repairs.py",
+                      variants, structural, "--profile", name)
+            print("\n".join(line for line in log.splitlines() if line.startswith(name)), flush=True)
+        replay = structural_proofs.generate(structural)
+        print("Checking structural edit subsets, rejected prefixes and fresh executions", flush=True)
+        run(lean, "-R", structural, "-o", root / "StructuralReplay.olean", replay, env=env)
+        run(checker, "StructuralReplay", env=env)
+        checked.append("StructuralReplay")
+        derived = structural_proofs.summarize(structural, variants)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
-                      sqlite=stats, alternatives=alternatives, repairs=repaired)
+                      sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -157,6 +170,8 @@ def main():
     print(stats)
     print(alternatives)
     print(repaired)
+    print(derived)
+    print(structural / "report.md")
     print(repairs / "report.md")
     print(variants / "report.md")
     print(store / "report.md")

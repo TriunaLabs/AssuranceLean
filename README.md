@@ -10,6 +10,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Derive repairs from failing SQL](project/STRUCTURAL-REPAIRS.md) | Follow a failed review from the observed counterexample to a new SQL guard. See why a plausible repair blocks Alice's valid approval. |
 | [Synthesize minimum transaction repairs](project/TRANSACTION-REPAIRS.md) | Find every least-cost fix for the 13 faulty SQL designs and have Lean check the repairs against fresh executions. |
 | [Generate alternative SQLite implementations](project/TRANSACTION-ALTERNATIVES.md) | See which two concurrent schedules expose all 13 faulty designs across research and prior commercial use. |
 | [Check real SQLite review transactions](project/TRANSACTIONAL-REVIEW.md) | Race two reviewers against evidence changes and have Lean check the observed commit order and receipts. |

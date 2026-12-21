@@ -4,6 +4,8 @@ The [SQL experiment](TRANSACTION-ALTERNATIVES.md) found 13 faulty designs. Assur
 
 The two profiles were searched separately. Research requires cohort 1 and count 12 on one run. Prior commercial use requires operation 8 and an observed effect on build 42 in the same transaction. Both use synthetic evidence and produced the same repair table.
 
+The same command also runs a [search that derives edits from the failing statements](STRUCTURAL-REPAIRS.md). Its separate report in `structural/report.md` includes two additional ways to prevent replacement of a receipt.
+
 ## One defect, two repairs
 
 Consider SQL 06. Alice and Bob read a supported ticket. Alice commits. Bob commits and **replaces Alice's receipt**. Counting receipts still returns one.

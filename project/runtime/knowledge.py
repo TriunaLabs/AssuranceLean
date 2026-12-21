@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS discovery(
  id TEXT PRIMARY KEY, contract TEXT NOT NULL, profile TEXT NOT NULL,
  identity TEXT NOT NULL, body BLOB NOT NULL);
 CREATE INDEX IF NOT EXISTS matches ON discovery(contract, identity);
+CREATE TABLE IF NOT EXISTS behavior(
+ signature TEXT NOT NULL, discovery TEXT NOT NULL REFERENCES discovery(id),
+ PRIMARY KEY(signature,discovery));
 CREATE TABLE IF NOT EXISTS application(
  id TEXT PRIMARY KEY, src TEXT NOT NULL REFERENCES discovery(id),
  dst TEXT NOT NULL REFERENCES discovery(id), manifest BLOB NOT NULL,
@@ -38,9 +41,12 @@ def connect(path):
 def put(db, record):
     body = encode(record)
     key = digest(body)
+    identity = record["sql"] if "sql" in record else record["implementation"]
     db.execute("INSERT OR IGNORE INTO discovery VALUES(?,?,?,?,?)",
-               (key, record["contract"], record["profile"], digest(encode(record["sql"])), body))
+               (key, record["contract"], record["profile"], digest(encode(identity)), body))
     require(get(db, key) == record, "corrupt discovery")
+    if "behavior" in record:
+        db.execute("INSERT OR IGNORE INTO behavior VALUES(?,?)", (digest(encode(record["behavior"])), key))
     return key
 
 
@@ -57,14 +63,38 @@ def discover(db, workspace, contract, target, sql):
     for key, in rows:
         candidate = get(db, key)
         if (candidate["workspace"] == workspace and candidate["profile"] != target
-                and candidate["contract"] == contract and candidate["sql"] == sql):
+                and candidate["contract"] == contract and "sql" in candidate and candidate["sql"] == sql):
             yield key, candidate
+
+
+def semantic_candidates(db, workspace, contract, target, behavior):
+    """Candidate retrieval only. Never infer a passing result from an index hit."""
+    rows = db.execute("SELECT discovery FROM behavior WHERE signature=? ORDER BY discovery",
+                      (digest(encode(behavior)),))
+    for key, in rows:
+        item = get(db, key)
+        if (item["workspace"] == workspace and item["profile"] != target
+                and item["contract"] == contract and item["behavior"] == behavior):
+            yield key, item
+
+
+def propose_semantic(db, src, dst, pins):
+    a, b = get(db, src), get(db, dst)
+    require(a["profile"] != b["profile"] and a["implementation"] != b["implementation"]
+            and a["behavior"] and all(a[k] == b[k] for k in ("workspace", "contract", "behavior")),
+            "incompatible semantic transfer")
+    return _stage(db, src, dst, pins)
 
 
 def propose(db, src, dst, pins):
     a, b = get(db, src), get(db, dst)
-    require(a["profile"] != b["profile"] and all(a[k] == b[k] for k in ("workspace", "contract", "sql")),
+    require("sql" in a and "sql" in b and a["profile"] != b["profile"]
+            and all(a[k] == b[k] for k in ("workspace", "contract", "sql")),
             "incompatible application")
+    return _stage(db, src, dst, pins)
+
+
+def _stage(db, src, dst, pins):
     require(pins and len(pins) == len(set(pins)), "invalid dependency list")
     key = digest(encode([src, dst, pins]))
     db.execute("INSERT INTO application(id,src,dst,manifest) VALUES(?,?,?,?)", (key, src, dst, encode(pins)))

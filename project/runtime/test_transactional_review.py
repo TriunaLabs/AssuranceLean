@@ -61,7 +61,7 @@ def perform(store, name, event, copies):
     return store.publish(head["revision"], **data)
 
 
-def live(path, scope, episode, writer, pool, *, writer_first, connection=connect):
+def live(path, scope, episode, writer, pool, *, writer_first, connection=connect, factory=ReviewStore):
     """The barrier puts both copies in flight before racing the commits and writer."""
     gate = Barrier(3, timeout=30)
     inside_writer = Event()
@@ -75,7 +75,7 @@ def live(path, scope, episode, writer, pool, *, writer_first, connection=connect
 
     def worker(actor):
         with connection(path) as db:
-            store = ReviewStore(db, scope, episode)
+            store = factory(db, scope, episode)
             copies, results = {}, {}
             if actor:
                 op = actor + ".read"
@@ -100,19 +100,20 @@ def live(path, scope, episode, writer, pool, *, writer_first, connection=connect
     return results
 
 
-def run(path, schedules, scopes, *, connection=connect, writers=WRITERS, rounds=4):
+def run(path, schedules, scopes, *, connection=connect, writers=WRITERS, rounds=4,
+        factory=ReviewStore, owner_connection=connect):
     runs = []
     with ExitStack() as stack:
-        owner = stack.enter_context(connect(path, initialize=True))
+        owner = stack.enter_context(owner_connection(path, initialize=True))
         connections = {actor: stack.enter_context(connection(path)) for actor in (*ACTORS, "writer")}
         pool = stack.enter_context(ThreadPoolExecutor(max_workers=3))
         for name, scope in scopes.items():
             print("SQLite schedules and live races", name, flush=True)
             for i, schedule in enumerate(schedules):
                 episode = f"schedule-{i}"
-                observer = ReviewStore(owner, scope, episode)
+                observer = factory(owner, scope, episode)
                 create(observer, name)
-                workers = {k: ReviewStore(db, scope, episode) for k, db in connections.items()}
+                workers = {k: factory(db, scope, episode) for k, db in connections.items()}
                 copies, results, observations = {}, {}, [observer.snapshot()]
                 for event in schedule:
                     actor = event.split(".")[0] if "." in event else "writer"
@@ -121,24 +122,25 @@ def run(path, schedules, scopes, *, connection=connect, writers=WRITERS, rounds=
                 runs.append((name, episode, schedule, results, digest(encode(observations)), False))
             for i, writer in enumerate(writers * rounds):
                 episode = f"live-{i}"
-                create(ReviewStore(owner, scope, episode), name)
+                create(factory(owner, scope, episode), name)
                 forced = bool(writer) and i < len(writers)
-                results = live(path, scope, episode, writer, pool, writer_first=forced, connection=connection)
+                results = live(path, scope, episode, writer, pool, writer_first=forced,
+                               connection=connection, factory=factory)
                 runs.append((name, episode, writer, results, None, forced))
     return runs
 
 
-def recover(path, runs, schedules, scopes):
+def recover(path, runs, schedules, scopes, *, factory=ReviewStore, connection=connect):
     """Use a new connection after all writers exit. Recover the committed order,
     not worker submission order or a wall-clock sort."""
     valid = set(schedules)
     profiles = {name: dict(scope=asdict(scope), states=[], edges=[], runs=[]) for name, scope in scopes.items()}
-    with connect(path) as db:
+    with connection(path) as db:
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "SQLite integrity")
         require(not db.execute("PRAGMA foreign_key_check").fetchall(), "foreign key failure")
         for name, episode, plan, results, observed, forced in runs:
             data = profiles[name]
-            rows = ReviewStore(db, scopes[name], episode).history()
+            rows = factory(db, scopes[name], episode).history()
             if observed:
                 require(digest(encode([r["state"] for r in rows])) == observed, "reader saw a different state")
             require(rows[0]["action"] == "create", "no initial state")

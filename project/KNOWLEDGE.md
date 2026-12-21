@@ -1,5 +1,7 @@
 # Which review findings can we reuse?
 
+This example covers exact SQL matches. The [semantic transfer example](SEMANTIC-TRANSFER.md) checks the same findings against an append-only event log using observed behavior.
+
 A research review exposed a broken guard. The guard accepted only revision 0, so it blocked Alice even though she read a fresh copy after republication. Could the prior commercial use review have the same problem?
 
 The registry retrieves the matching transaction and its failing sequence. The receiving profile runs that sequence against its own SQLite store. Lean checks that the same step fails under the receiving claim's own meaning.

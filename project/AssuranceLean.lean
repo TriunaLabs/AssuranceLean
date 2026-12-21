@@ -7,6 +7,7 @@ import AssuranceLean.Revalidation
 import AssuranceLean.AutomaticRevalidation
 import AssuranceLean.Knowledge
 import AssuranceLean.Transfer
+import AssuranceLean.SemanticTransfer
 import AssuranceLean.Resolution
 import AssuranceLean.MinimumEvidence
 import AssuranceLean.Obligations

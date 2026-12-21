@@ -11,6 +11,7 @@
 | Try another design review | What you can check |
 | --- | --- |
 | [Transfer verified review findings](project/KNOWLEDGE.md) | Replay a research counterexample in prior commercial use and see which applications reopen when the evidence changes. |
+| [Transfer findings across different implementations](project/SEMANTIC-TRANSFER.md) | See how a relational SQL failure predicts the same rejected commit in an append-only event log. |
 | [Derive repairs from failing SQL](project/STRUCTURAL-REPAIRS.md) | Follow a failed review from the observed counterexample to a new SQL guard. See why a plausible repair blocks Alice's valid approval. |
 | [Synthesize minimum transaction repairs](project/TRANSACTION-REPAIRS.md) | Find every least-cost fix for the 13 faulty SQL designs and have Lean check the repairs against fresh executions. |
 | [Generate alternative SQLite implementations](project/TRANSACTION-ALTERNATIVES.md) | See which two concurrent schedules expose all 13 faulty designs across research and prior commercial use. |

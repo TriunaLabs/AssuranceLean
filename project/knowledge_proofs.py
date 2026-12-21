@@ -35,6 +35,17 @@ def generate(directory: Path):
              "def links : List Link := [" + ", ".join(links) + "]",
              "theorem transfers : verified DerivedResearch.trials DerivedPrioruse.trials links = true := by decide +kernel",
              "theorem patches : repairs DerivedResearch.searches = repairs DerivedPrioruse.searches := by decide +kernel"]
+    proofs = ["transfers", "patches"]
+    revalidation(data, lines, proofs)
+    lines += ["run_cmd Lean.Elab.Command.liftTermElabM do",
+              "  for thm in [" + ", ".join("``" + p for p in proofs) + "] do",
+              "    Assurance.Language.auditAxioms thm", "end KnowledgeReplay", ""]
+    path = directory / "KnowledgeReplay.lean"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def revalidation(data, lines, proofs, *, shared="shared", catalog="-source", adapter="-adapter"):
     pins = {}
 
     def pin(p):
@@ -75,14 +86,14 @@ def generate(directory: Path):
             raise ValueError("invalid revalidation delta")
         old = active
 
-    proofs = ["transfers", "patches"]
     for n, (target, source) in enumerate([("research", "prior-use"), ("prior-use", "research")]):
         for extra in (False, True):
             group = cohorts[target, extra]
-            deps = ["shared", source+"-source", target+"-adapter"]
+            deps = [shared, source+catalog, target+adapter]
             if extra:
                 deps.append(target+"-publication")
-            if (sorted(a["link"] for a in group) != [l for l in data["links"] if l[2] == extra]
+            links = data["directional"][target] if "directional" in data else data["links"]
+            if (sorted(a["link"] for a in group) != [l for l in links if l[2] == extra]
                     or any(a["dependencies"] != deps for a in group)):
                 raise ValueError("wrong dependency assignment")
             args = " ".join(names[k] for k in [*deps[:3], target+"-publication"])
@@ -99,12 +110,6 @@ def generate(directory: Path):
                          f"[{', '.join(timeline)}] = true := by decide +kernel")
     proofs += ["DerivedResearch.results", "DerivedPrioruse.results", "DerivedResearch.optimal",
                "DerivedPrioruse.optimal", "Assurance.Transfer.refresh_eq_full", "Assurance.Transfer.blocked"]
-    lines += ["run_cmd Lean.Elab.Command.liftTermElabM do",
-              "  for thm in [" + ", ".join("``" + p for p in proofs) + "] do",
-              "    Assurance.Language.auditAxioms thm", "end KnowledgeReplay", ""]
-    path = directory / "KnowledgeReplay.lean"
-    path.write_text("\n".join(lines), encoding="utf-8")
-    return path
 
 
 def sha(path):

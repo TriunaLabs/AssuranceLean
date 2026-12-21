@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from validate_adequacy import PROJECT, run
+from concurrent_checks import check_schedules
 
 
 def supported(state, expected):
@@ -81,33 +82,40 @@ def main():
     parser.add_argument("output", type=Path, help="fresh output directory")
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    run("lake", "build", "+AssuranceLean.StateGraph", "+AssuranceLean.EvidenceCandidates")
+    run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
     checked = []
+    exports = {}
     with TemporaryDirectory() as folder:
         root = Path(folder)
         (root / "Tests").mkdir()
         env = dict(os.environ, LEAN_PATH=os.pathsep.join([folder, str(PROJECT / ".lake/build/lib/lean")]))
-        for module in ["AssuranceLean.StateGraph", "Tests.EvidenceAdequacy", "Tests.TemporalAdequacy"]:
+        for module in ["AssuranceLean.StateGraph", "AssuranceLean.Concurrent", "Tests.EvidenceAdequacy",
+                       "Tests.TemporalAdequacy", "Tests.ConcurrentAdequacy"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
                 stdout = run(lean, "-o", root / path.with_suffix(".olean"),
                              path.with_suffix(".lean"), env=env)
+                if stdout:
+                    exports[module] = json.loads(stdout)
             run(checker, module, env=env)
             checked.append(module)
-    data = json.loads(stdout)
+    data = exports["Tests.TemporalAdequacy"]
     if set(data) != {"research", "prior-use"}:
         raise ValueError("missing profile")
     counts = {name: inspect(result) for name, result in data.items()}
+    concurrent = check_schedules(exports["Tests.ConcurrentAdequacy"], output)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
-                      kernelChecked=checked, shortestFailures=counts)
+                      kernelChecked=checked, shortestFailures=counts, concurrent=concurrent)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
     print(counts)
+    print(concurrent)
+    print(output / "concurrent.md")
     print(output / "report.md")
 
 

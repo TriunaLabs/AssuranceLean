@@ -6,6 +6,8 @@ The synthetic baseline says yes. It checks evidence at preparation and requires 
 
 The [Lean benchmark](Tests/TemporalAdequacy.lean) tests this deliberately incomplete workflow against the [evidence generator](EVIDENCE-ADEQUACY.md). It does not change the signed ledger or imply that the existing [review desk](RESOLUTION.md) accepted these histories.
 
+The [concurrent study](CONCURRENT.md) splits ticket reads from commits and evidence publication from notification. It searches for unsafe interleavings of two reviewers and a writer.
+
 ## What the search discovered
 
 Each example starts empty at tick 16. The search tries every enabled operation, including either order of the two submissions. Preparing a ticket requires the generated checks to pass. Changes to evidence remain legal during and after review. The clock can reach the exclusive deadline at tick 20.

@@ -29,6 +29,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [StateGraph and temporal specification adequacy](project/STATEGRAPH.md).** The search discovers stale tickets and approvals in research and prior-use examples. Lean checks the shortest counterexamples, minimum monitoring phases and an invariant for all finite histories of each repaired workflow.
 
+**Implemented — [concurrent temporal adequacy](project/CONCURRENT.md).** The search checks every prefix of 666 schedules per profile. Lean finds minimum synchronization sets for current support and for a stronger receipt contract, then proves safety of the selected full policy for arbitrary finite modeled histories.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

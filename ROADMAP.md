@@ -31,6 +31,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [concurrent temporal adequacy](project/CONCURRENT.md).** The search checks every prefix of 666 schedules per profile. Lean finds minimum synchronization sets for current support and for a stronger receipt contract, then proves safety of the selected full policy for arbitrary finite modeled histories.
 
+**Implemented — [transactional review conformance](project/TRANSACTIONAL-REVIEW.md).** SQLite runs the generated interleavings and live worker races. Lean checks the exported observations against the selected policy. Record authentication, time acquisition and fidelity of the host export remain assumptions.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

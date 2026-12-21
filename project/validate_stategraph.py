@@ -3,10 +3,12 @@ import argparse
 import json
 import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 
 from validate_adequacy import PROJECT, run
 from concurrent_checks import check_schedules
+from store_proofs import generate, summarize
 
 
 def supported(state, expected):
@@ -93,7 +95,7 @@ def main():
         (root / "Tests").mkdir()
         env = dict(os.environ, LEAN_PATH=os.pathsep.join([folder, str(PROJECT / ".lake/build/lib/lean")]))
         for module in ["AssuranceLean.StateGraph", "AssuranceLean.Concurrent", "Tests.EvidenceAdequacy",
-                       "Tests.TemporalAdequacy", "Tests.ConcurrentAdequacy"]:
+                       "Tests.TemporalAdequacy", "Tests.ConcurrentAdequacy", "Tests.StoreConformance"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -103,18 +105,30 @@ def main():
                     exports[module] = json.loads(stdout)
             run(checker, module, env=env)
             checked.append(module)
-    data = exports["Tests.TemporalAdequacy"]
-    if set(data) != {"research", "prior-use"}:
-        raise ValueError("missing profile")
-    counts = {name: inspect(result) for name, result in data.items()}
-    concurrent = check_schedules(exports["Tests.ConcurrentAdequacy"], output)
+        data = exports["Tests.TemporalAdequacy"]
+        if set(data) != {"research", "prior-use"}:
+            raise ValueError("missing profile")
+        counts = {name: inspect(result) for name, result in data.items()}
+        concurrent = check_schedules(exports["Tests.ConcurrentAdequacy"], output)
+        store = output / "sqlite"
+        print("Running SQLite workers", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_transactional_review.py",
+                  output / "concurrent.json", store), flush=True)
+        replay = generate(store)
+        print("Checking committed SQLite histories", flush=True)
+        run(lean, "-R", store, "-o", root / "StoreReplay.olean", replay, env=env)
+        run(checker, "StoreReplay", env=env)
+        checked.append("StoreReplay")
+        stats = summarize(store)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
-                      kernelChecked=checked, shortestFailures=counts, concurrent=concurrent)
+                      kernelChecked=checked, shortestFailures=counts, concurrent=concurrent, sqlite=stats)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
     print(counts)
     print(concurrent)
+    print(stats)
+    print(store / "report.md")
     print(output / "concurrent.md")
     print(output / "report.md")
 

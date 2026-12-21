@@ -45,6 +45,8 @@ For research, the reference requires cohort 1 and count 12 on the same run. For 
 
 This is a model of one ticket, two reviewers, ordered revisions and indivisible synchronization operations. It assumes the record meanings and source identities, and has no database, network failures, weak memory or real concurrent threads. The schedules are synthetic counterexamples to an incomplete protocol. They are not incident rates or findings against the deployed behavior of any service.
 
+The [transactional review store](TRANSACTIONAL-REVIEW.md) now runs the same schedules against SQLite, races real worker connections and checks the committed histories in Lean.
+
 ## Reproduce
 
 From `project/`, use the pinned Lean and Python toolchains and a fresh output directory.

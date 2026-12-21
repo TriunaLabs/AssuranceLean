@@ -10,6 +10,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Check real SQLite review transactions](project/TRANSACTIONAL-REVIEW.md) | Race two reviewers against evidence changes and have Lean check the observed commit order and receipts. |
 | [Find unsafe concurrent reviews](project/CONCURRENT.md) | Interleave two reviewers and an evidence writer. Discover when atomic reopening, revision comparison and single ticket consumption are necessary. |
 | [Find stale approvals](project/STATEGRAPH.md) | Search for valid sequences that leave research and prior commercial use claims unsupported. Have Lean prove the repaired workflow safe for every finite history in the model. |
 | [Compose two report contracts](https://triunalabs.github.io/AssuranceLean/#composition) | Trace an omitted premise or excessive grant to the package that refuses the handoff. [Combined proof and replay](examples/contract-composition/README.md) |

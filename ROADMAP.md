@@ -39,6 +39,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [repairs derived from SQL structure and failed reviews](project/STRUCTURAL-REPAIRS.md).** The search uses relational keys, bindings and observed failures to propose local edits. Lean checks the motivating operations, the rendered SQL for every subset through minimum cost, the rejected histories and the fresh passing executions.
 
+**Implemented — [persistent knowledge and checked transfers](project/KNOWLEDGE.md).** Research and prior commercial use exchange review counterexamples and minimum repair results under a shared transaction contract. Lean checks both directions and selective revalidation of their scoped applications.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

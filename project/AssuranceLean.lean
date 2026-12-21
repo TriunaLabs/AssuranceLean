@@ -5,6 +5,8 @@ import AssuranceLean.RequirementSets
 import AssuranceLean.Adequacy
 import AssuranceLean.Revalidation
 import AssuranceLean.AutomaticRevalidation
+import AssuranceLean.Knowledge
+import AssuranceLean.Transfer
 import AssuranceLean.Resolution
 import AssuranceLean.MinimumEvidence
 import AssuranceLean.Obligations

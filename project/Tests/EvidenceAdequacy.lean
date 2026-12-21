@@ -1,32 +1,37 @@
-import AssuranceLean.EvidenceAdequacy
+import AssuranceLean.EvidenceCandidates
 
 set_option warningAsError true
 set_option maxHeartbeats 2000000
-open Assurance.EvidenceAdequacy
+open Assurance.EvidenceAdequacy Assurance.EvidenceCandidates
 
 namespace ClaimExamples
 
 /-- Research joins a cohort manifest to an independent count by run ID.
 Prior use joins a commercial transaction to an independently observed feature
 effect by transaction ID. The subject of the signed review stays fixed. -/
-structure Record where
-  key : Nat
-  value : Nat
-  deriving Lean.ToJson, Repr
-
 structure Evidence where
   left : Option Record
   right : Option Record
   deriving Lean.ToJson, Repr
 
 structure Claim where
-  expected : Nat × Nat
+  schema : List Source
+  first : Term
+  second : Term
   other : Nat × Nat
 
+def Claim.terms (c : Claim) := [c.first, c.second]
+def Claim.expected (c : Claim) := (c.first.expected, c.second.expected)
+
 -- Cohort 1 (patients), count 12. Cohort 2 is pooled.
-def research : Claim := ⟨(1, 12), (2, 13)⟩
+def research : Claim :=
+  ⟨[⟨"Cohort manifest", "cohort", "run"⟩, ⟨"Independent count", "count", "run"⟩],
+   ⟨"cohort", 1, "rerun"⟩, ⟨"count", 12, "rerun"⟩, (2, 13)⟩
 -- Operation 8, observed effect on build 42.
-def priorUse : Claim := ⟨(8, 42), (9, 41)⟩
+def priorUse : Claim :=
+  ⟨[⟨"Commercial record", "operation", "transaction"⟩,
+    ⟨"Independent effect record", "build", "transaction"⟩],
+   ⟨"operation", 8, "purchase"⟩, ⟨"build", 42, "purchase"⟩, (9, 41)⟩
 
 /-- Independent meaning of a claim. A missing join has no result. -/
 def joined (e : Evidence) : Option (Nat × Nat) :=
@@ -34,23 +39,10 @@ def joined (e : Evidence) : Option (Nat × Nat) :=
   | some a, some b => if a.key = b.key then some (a.value, b.value) else none
   | _, _ => none
 
-inductive Check where
-  | leftPresent | rightPresent | leftValue | rightValue | sameKey | firstKeyOnly
-  deriving DecidableEq, Lean.ToJson, Repr
+def pool (c : Claim) := (generate c.schema c.terms).toOption.getD []
 
-open Check
-def pool := [leftPresent, rightPresent, leftValue, rightValue, sameKey, firstKeyOnly]
-
-def test (c : Claim) (e : Evidence) : Check → Bool
-  | leftPresent => e.left.isSome
-  | rightPresent => e.right.isSome
-  | leftValue => e.left.any (·.value == c.expected.1)
-  | rightValue => e.right.any (·.value == c.expected.2)
-  | sameKey => e.left.any fun a => e.right.any fun b => a.key == b.key
-  | firstKeyOnly => e.left.any (·.key == 1)
-
-def probe (c : Claim) (approved : Bool) (e : Evidence) (i : Nat) : Probe Check :=
-  ⟨i, approved, joined e == some c.expected, pool.filter (test c e)⟩
+def probe (c : Claim) (approved : Bool) (e : Evidence) (i : Nat) : Probe Atom :=
+  ⟨i, approved, joined e == some c.expected, (pool c).filter (Atom.holds [e.left, e.right])⟩
 
 def records (good other : Nat) : List (Option Record) :=
   [some ⟨1, good⟩, some ⟨1, other⟩, some ⟨2, good⟩, some ⟨2, other⟩, none]
@@ -60,23 +52,18 @@ def worlds (c : Claim) : List Evidence :=
     (records c.expected.2 c.other.2).map fun b => ⟨a,b⟩
 
 def rows (c : Claim) (approved : Bool) :=
+  if (pool c).isEmpty || c.schema.length != 2 then [] else
   (worlds c).zipIdx.map fun (e, i) => probe c approved e i
-
-/-- A separate proof about the three-check policy, independent of the finite
-search. It applies to arbitrary values and keys, including an absent record. -/
-theorem exact_join (c : Claim) (approved : Bool) (e : Evidence) (i : Nat) :
-    guarded [leftValue, rightValue, sameKey] (probe c approved e i) =
-      (approved && (joined e == some c.expected)) := by
-  rcases e with ⟨_ | a, _ | b⟩ <;>
-    simp [guarded, probe, pool, test, joined, Option.any] <;> grind
 
 def report (c : Claim) (approved : Bool) : Lean.Json :=
   let ps := rows c approved
-  let solutions := repairs ps pool
+  let solutions := repairs ps (pool c)
   Lean.Json.mkObj [
+    ("schema", Lean.toJson c.schema),
+    ("terms", Lean.toJson c.terms),
     ("evidence", Lean.toJson (worlds c)),
     ("probes", Lean.toJson ps),
-    ("pool", Lean.toJson pool),
+    ("pool", Lean.toJson (pool c)),
     ("leaks", Lean.toJson ((leaks ps).map (·.index))),
     ("repairs", Lean.toJson solutions),
     ("witnesses", Lean.toJson (solutions.map fun cs => cs.map (omission ps cs)))]
@@ -92,7 +79,29 @@ example : repairs [positive, negative] [3] = [] := by decide +kernel
 example : repairs [positive, denied] [1, 2] = [[]] := by decide +kernel
 example : repairs [positive, negative] [1, 2, 3] = [[2], [1]] := by decide +kernel
 example : (trial [positive, denied]).findGap.isSome = false := by decide +kernel
-example : repairs (rows research true) [leftPresent, rightPresent, leftValue, rightValue] = [] :=
+
+-- Removing the shared variable destroys the join candidate. The independent
+-- oracle still asks about one run, so no subset can repair that omission.
+def detached := { research with second := { research.second with event := "another" } }
+example : (pool detached).length = 4 := by decide +kernel
+example : repairs (rows detached true) (pool detached) = [] := by decide +kernel
+
+-- The general generator also handles a third, reordered source. The two
+-- different key spaces are never compared merely because IDs are numeric.
+def three : List Source := [⟨"B", "count", "run"⟩, ⟨"C", "method", "run"⟩, ⟨"A", "cohort", "run"⟩]
+example : (generate three (research.terms ++ [⟨"method", 7, "rerun"⟩])).toOption =
+    some [.present 2, .valueIs 2 1, .present 0, .valueIs 0 12, .present 1, .valueIs 1 7,
+          .sameEvent 0 2, .sameEvent 0 1, .sameEvent 1 2] := by decide +kernel
+example : (generate three [⟨"count", 99, "r"⟩]).toOption = some [.present 0, .valueIs 0 99] :=
+  by decide +kernel
+example : (generate (research.schema ++ priorUse.schema)
+    [research.first, ⟨"build", 42, "rerun"⟩]).toOption = none := by decide +kernel
+example : (generate (research.schema ++ [⟨"Copy", "count", "run"⟩]) research.terms).toOption =
+    none := by decide +kernel
+example : (generate [] research.terms).toOption = none := by decide +kernel
+example : (generate research.schema []).toOption = none := by decide +kernel
+example : (evaluate research.schema research.terms [none]).toOption = none := by decide +kernel
+example : (evaluate research.schema research.terms [none, none]).toOption = some [] :=
   by decide +kernel
 
 end ClaimExamples

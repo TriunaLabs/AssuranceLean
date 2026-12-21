@@ -5,7 +5,7 @@ from pathlib import Path
 
 CLAIMS = {"research": "research", "prior-use": "priorUse"}
 ACTORS = {"alice", "bob"}
-EVENTS = {"correctFirst", "correctSecond", "reassign", "withdraw", "second", "deadline"}
+EVENTS = {"correctFirst", "correctSecond", "reassign", "withdraw", "second", "deadline", "republish"}
 
 
 def number(n):

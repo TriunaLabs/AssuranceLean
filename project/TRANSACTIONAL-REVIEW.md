@@ -24,6 +24,8 @@ python -B validate_stategraph.py ../validation/transactional-001
 
 The StateGraph validator first runs the sequential and concurrent model checks. It then uses the Lean-generated schedules to drive the database. Open `sqlite/report.md` within the output directory.
 
+The same command also [generates alternative SQL implementations](TRANSACTION-ALTERNATIVES.md) in isolated test databases. Open `variants/report.md` for the two schedules that distinguish every observed faulty design from the control.
+
 | Per profile | What runs |
 | --- | --- |
 | 666 controlled schedules | The two reviewers and writer use distinct connections. A fourth connection reads the public snapshot after each operation. The validator compares those snapshots with the journal recovered after closing the connections. |

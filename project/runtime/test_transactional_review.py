@@ -56,12 +56,12 @@ def perform(store, name, event, copies):
         data["tick"] = 20
     elif event == "second":
         data["right"] = [1, expected[1]]
-    else:
+    elif event != "republish":
         raise ValueError(event)
     return store.publish(head["revision"], **data)
 
 
-def live(path, scope, episode, writer, pool, *, writer_first):
+def live(path, scope, episode, writer, pool, *, writer_first, connection=connect):
     """The barrier puts both copies in flight before racing the commits and writer."""
     gate = Barrier(3, timeout=30)
     inside_writer = Event()
@@ -74,7 +74,7 @@ def live(path, scope, episode, writer, pool, *, writer_first):
         return 0
 
     def worker(actor):
-        with connect(path) as db:
+        with connection(path) as db:
             store = ReviewStore(db, scope, episode)
             copies, results = {}, {}
             if actor:
@@ -97,16 +97,14 @@ def live(path, scope, episode, writer, pool, *, writer_first):
     futures = [pool.submit(worker, actor) for actor in (*ACTORS, None)]
     results = {op: value for f in futures for op, value in f.result().items()}
     require(all(results[a + ".read"] for a in ACTORS), "reviewers did not both acquire a copy")
-    if writer_first:
-        require(all(not results[a + ".commit"] for a in ACTORS), "stale reviewer won")
     return results
 
 
-def run(path, schedules, scopes):
+def run(path, schedules, scopes, *, connection=connect, writers=WRITERS, rounds=4):
     runs = []
     with ExitStack() as stack:
         owner = stack.enter_context(connect(path, initialize=True))
-        connections = {actor: stack.enter_context(connect(path)) for actor in (*ACTORS, "writer")}
+        connections = {actor: stack.enter_context(connection(path)) for actor in (*ACTORS, "writer")}
         pool = stack.enter_context(ThreadPoolExecutor(max_workers=3))
         for name, scope in scopes.items():
             print("SQLite schedules and live races", name, flush=True)
@@ -120,13 +118,13 @@ def run(path, schedules, scopes):
                     actor = event.split(".")[0] if "." in event else "writer"
                     results[event] = perform(workers[actor], name, event, copies)
                     observations.append(observer.snapshot())
-                runs.append((name, episode, schedule, results, digest(encode(observations))))
-            for i, writer in enumerate(WRITERS * 4):
+                runs.append((name, episode, schedule, results, digest(encode(observations)), False))
+            for i, writer in enumerate(writers * rounds):
                 episode = f"live-{i}"
                 create(ReviewStore(owner, scope, episode), name)
-                results = live(path, scope, episode, writer, pool,
-                               writer_first=bool(writer) and i < len(WRITERS))
-                runs.append((name, episode, writer, results, None))
+                forced = bool(writer) and i < len(writers)
+                results = live(path, scope, episode, writer, pool, writer_first=forced, connection=connection)
+                runs.append((name, episode, writer, results, None, forced))
     return runs
 
 
@@ -138,7 +136,7 @@ def recover(path, runs, schedules, scopes):
     with connect(path) as db:
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "SQLite integrity")
         require(not db.execute("PRAGMA foreign_key_check").fetchall(), "foreign key failure")
-        for name, episode, plan, results, observed in runs:
+        for name, episode, plan, results, observed, forced in runs:
             data = profiles[name]
             rows = ReviewStore(db, scopes[name], episode).history()
             if observed:
@@ -172,9 +170,8 @@ def recover(path, runs, schedules, scopes):
                 state, prev = after, current
             require(next(writer, None) is None and tuple(steps) in valid, "illegal committed order")
             require(not observed or tuple(steps) == plan, "wrong scheduled order")
-            forced = observed is None and bool(plan) and int(episode.split("-")[1]) < len(WRITERS)
             if forced:
-                require(steps[2] == plan[0] and state["receipt"] is None, "writer did not win")
+                require(steps[2] == plan[0], "writer did not win")
             data["runs"].append(dict(episode=episode, edges=ids, writerFirst=forced))
     return profiles
 
@@ -263,6 +260,11 @@ def main():
     path = out / "reviews.sqlite"
     runs = run(path, schedules, scopes)
     profiles = recover(path, runs, schedules, scopes)
+    for p in profiles.values():
+        for r in p["runs"]:
+            if r["writerFirst"]:
+                final = p["states"][p["edges"][r["edges"][-1]][2]]
+                require(final["receipt"] is None, "stale reviewer won")
     (out / "observations.json").write_bytes(encode(dict(sqlite=sqlite3.sqlite_version, profiles=profiles)))
     for name, p in profiles.items():
         print(name, len(p["runs"]), "episodes", len(p["edges"]), "distinct transitions")

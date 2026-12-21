@@ -33,6 +33,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [transactional review conformance](project/TRANSACTIONAL-REVIEW.md).** SQLite runs the generated interleavings and live worker races. Lean checks the exported observations against the selected policy. Record authentication, time acquisition and fidelity of the host export remain assumptions.
 
+**Implemented — [automatic generation of transactional alternatives](project/TRANSACTION-ALTERNATIVES.md).** The validator varies two SQLite statements, executes 16 designs and identifies a minimum set of schedules that exposes every observed safety defect at the implementation level. Lean checks first divergences, first safety failures, live histories and minimum coverage of faulty implementations.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

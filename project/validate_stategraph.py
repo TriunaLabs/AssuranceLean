@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from validate_adequacy import PROJECT, run
 from concurrent_checks import check_schedules
 from store_proofs import generate, summarize
+import variant_proofs
 
 
 def supported(state, expected):
@@ -95,7 +96,8 @@ def main():
         (root / "Tests").mkdir()
         env = dict(os.environ, LEAN_PATH=os.pathsep.join([folder, str(PROJECT / ".lake/build/lib/lean")]))
         for module in ["AssuranceLean.StateGraph", "AssuranceLean.Concurrent", "Tests.EvidenceAdequacy",
-                       "Tests.TemporalAdequacy", "Tests.ConcurrentAdequacy", "Tests.StoreConformance"]:
+                       "Tests.TemporalAdequacy", "Tests.ConcurrentAdequacy", "Tests.StoreConformance",
+                       "Tests.TransactionAlternatives"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -120,14 +122,30 @@ def main():
         run(checker, "StoreReplay", env=env)
         checked.append("StoreReplay")
         stats = summarize(store)
+        variants = output / "variants"
+        work = output / "variant-work.json"
+        work.write_text(json.dumps(exports["Tests.TransactionAlternatives"]), encoding="utf-8")
+        print("Running generated SQLite implementations", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_transaction_variants.py",
+                  work, variants), flush=True)
+        work.replace(variants / "work.json")
+        replay = variant_proofs.generate(variants, store / "observations.json")
+        print("Checking first defects and minimum diagnostic schedules", flush=True)
+        run(lean, "-R", variants, "-o", root / "VariantReplay.olean", replay, env=env)
+        run(checker, "VariantReplay", env=env)
+        checked.append("VariantReplay")
+        alternatives = variant_proofs.summarize(variants)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
-                      kernelChecked=checked, shortestFailures=counts, concurrent=concurrent, sqlite=stats)
+                      kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
+                      sqlite=stats, alternatives=alternatives)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
     print(counts)
     print(concurrent)
     print(stats)
+    print(alternatives)
+    print(variants / "report.md")
     print(store / "report.md")
     print(output / "concurrent.md")
     print(output / "report.md")

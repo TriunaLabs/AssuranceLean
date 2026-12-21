@@ -13,6 +13,7 @@ inductive Phase where
 
 inductive Event where
   | first | second | prepare | approve | correctFirst | correctSecond | reassign | withdraw | deadline
+  | republish
   deriving DecidableEq, Lean.ToJson, Repr
 
 structure Snapshot where
@@ -68,6 +69,8 @@ def change (c : Claim) (d : Snapshot) (event : Event) : Option Snapshot := do
     guard e.right.isSome
     return ⟨⟨e.left, none⟩, d.time⟩
   | .deadline => return {d with time := 20}
+  -- The concurrent publisher advances its revision even if the values did not change.
+  | .republish => return d
   | _ => failure
 
 def watch (c : Claim) (monitored : List Phase) (p : Phase) (d : Snapshot) : State :=

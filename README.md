@@ -10,6 +10,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Synthesize minimum transaction repairs](project/TRANSACTION-REPAIRS.md) | Find every least-cost fix for the 13 faulty SQL designs and have Lean check the repairs against fresh executions. |
 | [Generate alternative SQLite implementations](project/TRANSACTION-ALTERNATIVES.md) | See which two concurrent schedules expose all 13 faulty designs across research and prior commercial use. |
 | [Check real SQLite review transactions](project/TRANSACTIONAL-REVIEW.md) | Race two reviewers against evidence changes and have Lean check the observed commit order and receipts. |
 | [Find unsafe concurrent reviews](project/CONCURRENT.md) | Interleave two reviewers and an evidence writer. Discover when atomic reopening, revision comparison and single ticket consumption are necessary. |

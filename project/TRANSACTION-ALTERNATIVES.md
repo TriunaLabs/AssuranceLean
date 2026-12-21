@@ -4,6 +4,8 @@
 
 Both reviewers start with one pending ticket. The research claim requires cohort 1 and count 12 on the same run. The prior commercial use example requires operation 8 and an observed effect on build 42 in the same transaction. These are synthetic records.
 
+The same validator now [synthesizes minimum repairs](TRANSACTION-REPAIRS.md) for each faulty implementation and runs the resulting SQL in fresh databases. Open `repairs/report.md` for the failure witnesses, competing fixes and cheaper designs ruled out.
+
 ## The minimum regression suite
 
 The search tested 696 schedules per design per profile, then selected the fewest schedules that exposed every implementation with at least one safety failure. Lean checked the pair and ruled out every single schedule in that workload. Other pairs may work. Schedule IDs start at zero and steps start at one.

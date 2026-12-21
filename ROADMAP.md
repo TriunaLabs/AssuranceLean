@@ -35,6 +35,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [automatic generation of transactional alternatives](project/TRANSACTION-ALTERNATIVES.md).** The validator varies two SQLite statements, executes 16 designs and identifies a minimum set of schedules that exposes every observed safety defect at the implementation level. Lean checks first divergences, first safety failures, live histories and minimum coverage of faulty implementations.
 
+**Implemented — [minimum transaction repair synthesis](project/TRANSACTION-REPAIRS.md).** The search generates 17 minimum repairs for 13 faulty designs per profile. Lean checks every minimum including ties, the counterexamples for cheaper candidates and fresh executions of all three resulting SQL designs.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

@@ -6,6 +6,8 @@ The prior commercial use example asks a similar question. A packet with evidence
 
 These are stronger, synthetic claims. Neither signed receipt asserted the new statement. The study tests the risk of using review approval alone to release it. No historical review, trust root or live policy changes.
 
+See [StateGraph and temporal adequacy](STATEGRAPH.md) for what happens when support changes during or after review.
+
 ## Reproduce
 
 From `project/`, use the pinned Lean toolchain and [Python environment](RECEIPTS.md). Choose a fresh output folder. The first command creates new signed synthetic histories. The second shows how to reuse a verified [obligations replay](OBLIGATIONS.md) read-only.

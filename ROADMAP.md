@@ -27,6 +27,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented locally — [candidate generation](project/EVIDENCE-ADEQUACY.md#how-the-candidates-are-generated).** Structured claim terms bind to sources. Shared variables induce joins between compatible event identifiers. The signed replays check the resulting minimum policies against independent claim semantics. The [Rattle review](project/RATTLE-EVIDENCE.md) identifies the remaining assumptions about the evidence adapter.
 
+**Implemented — [StateGraph and temporal specification adequacy](project/STATEGRAPH.md).** The search discovers stale tickets and approvals in research and prior-use examples. Lean checks the shortest counterexamples, minimum monitoring phases and an invariant for all finite histories of each repaired workflow.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

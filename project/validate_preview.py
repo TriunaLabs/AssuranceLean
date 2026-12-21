@@ -26,6 +26,7 @@ def main():
         ("joint-requirements", ["lake", "env", "lean", "../docs/JointRequirements.lean"]),
         ("coverage", python + ["test_requirement_coverage.py", str(output / "coverage.json")]),
         ("adequacy", python + ["validate_adequacy.py", str(output / "adequacy.json")]),
+        ("stategraph", python + ["validate_stategraph.py", str(output / "stategraph")]),
         ("revalidation", python + ["validate_revalidation.py", str(output / "revalidation")]),
         ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("minimum-evidence", python + ["validate_minimum_evidence.py", str(output / "minimum-evidence")]),

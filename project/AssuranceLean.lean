@@ -10,6 +10,7 @@ import AssuranceLean.MinimumEvidence
 import AssuranceLean.Obligations
 import AssuranceLean.EvidenceAdequacy
 import AssuranceLean.EvidenceCandidates
+import AssuranceLean.StateGraph
 import AssuranceLean.Coverage
 import AssuranceLean.Evidence
 import AssuranceLean.Payment

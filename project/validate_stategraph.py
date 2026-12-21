@@ -1,0 +1,115 @@
+"""Search for unsupported approvals, recheck Lean modules and inspect exported traces."""
+import argparse
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from validate_adequacy import PROJECT, run
+
+
+def supported(state, expected):
+    snapshot = state["snapshot"]
+    left = snapshot["evidence"]["left"]
+    right = snapshot["evidence"]["right"]
+    return bool(left and right and 16 <= snapshot["time"] < 20 and
+                left["key"] == right["key"] and [left["value"], right["value"]] == expected)
+
+
+def inspect(result):
+    """Cross-check the observed before/after states independently of the Lean renderer."""
+    expected = [term["expected"] for term in result["claim"]]
+    paths = result["counterexamples"]
+    if len(paths) != 20 or len({tuple(p["events"]) for p in paths}) != len(paths):
+        raise ValueError("missing or duplicate counterexamples")
+    if result["repairs"] != [["pending", "approved"]] or len(result["positive"]) != 2:
+        raise ValueError("unexpected minimum or lost positive control")
+    counts = {"pending": 0, "approved": 0}
+    for path in paths:
+        events, before = path["events"], path["baseline"]
+        after, = path["repaired"]
+        if len(events) != 5 or len(before) != 6 or len(after) != 6 or None in before:
+            raise ValueError("invalid transition or incomplete trace")
+        if before[-1]["phase"] != "approved" or supported(before[-1], expected):
+            raise ValueError("claimed counterexample is not an unsupported approval")
+        if any(s["phase"] == "approved" and not supported(s, expected) for s in before[:-1]):
+            raise ValueError("earlier unsupported approval")
+        if any(s and s["phase"] == "approved" and not supported(s, expected) for s in after):
+            raise ValueError("repair failed")
+        loss = next(i for i in range(1, len(before))
+                    if supported(before[i-1], expected) and not supported(before[i], expected))
+        phase = before[loss - 1]["phase"]
+        if after[:loss] != before[:loss] or after[loss]["phase"] != "reopened":
+            raise ValueError("wrong reopening boundary")
+        if (phase == "pending" and after[-1] is not None) or (
+                phase == "approved" and after[-1]["phase"] != "reopened"):
+            raise ValueError("stale ticket or missed reopening")
+        path["lossDuring"] = phase
+        path["cause"] = events[loss - 1]
+        counts[phase] += 1
+    return counts
+
+
+def render(data):
+    lines = ["# Temporal specification adequacy", "",
+             "These are synthetic workflows. The baseline validates evidence when preparing a review. "
+             "Each row is a shortest valid history that ends with an unsupported approval. "
+             "The repaired workflow cancels a pending ticket or reopens an existing approval on loss of support.", ""]
+    for name, result in data.items():
+        left, right = result["sources"]
+        title = {"research": "Research", "prior-use": "Prior commercial use"}[name]
+        lines += [f"## {title}", "",
+                  f"The first record is **{left['name']}**. The second is **{right['name']}**. "
+                  f"Reassignment moves the second record to a different {left['keySpace']}.", "",
+                  f"Valid histories at depths 0–5 had counts {result['validByDepth']}. "
+                  "The unique minimum watches pending and approved reviews.", "",
+                  "| Operations in order | Support lost during | Repaired outcome |", "| --- | --- | --- |"]
+        for path in result["counterexamples"]:
+            sequence = " → ".join(path["events"])
+            phase = path["lossDuring"]
+            outcome = "Ticket cancelled, approval disabled" if phase == "pending" else "Approval reopened"
+            lines.append(f"| {sequence} | {phase} | {outcome} |")
+        lines.append("")
+    lines += ["Lean checked all shortest failures and proved safety for every finite history of the "
+              "repaired models. The proof assumes the declared operations and input meanings. "
+              "It does not certify a deployed service.", "", "[All states](report.json) · [Validation](validation.json)", ""]
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="fresh output directory")
+    output = parser.parse_args().output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    run("lake", "build", "+AssuranceLean.StateGraph", "+AssuranceLean.EvidenceCandidates")
+    prefix = Path(run("lake", "env", "lean", "--print-prefix"))
+    lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
+    checker = lean.with_name("leanchecker" + lean.suffix)
+    checked = []
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "Tests").mkdir()
+        env = dict(os.environ, LEAN_PATH=os.pathsep.join([folder, str(PROJECT / ".lake/build/lib/lean")]))
+        for module in ["AssuranceLean.StateGraph", "Tests.EvidenceAdequacy", "Tests.TemporalAdequacy"]:
+            print("Checking", module, flush=True)
+            if module.startswith("Tests."):
+                path = Path(*module.split("."))
+                stdout = run(lean, "-o", root / path.with_suffix(".olean"),
+                             path.with_suffix(".lean"), env=env)
+            run(checker, module, env=env)
+            checked.append(module)
+    data = json.loads(stdout)
+    if set(data) != {"research", "prior-use"}:
+        raise ValueError("missing profile")
+    counts = {name: inspect(result) for name, result in data.items()}
+    validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
+                      kernelChecked=checked, shortestFailures=counts)
+    for filename, value in [("report.json", data), ("validation.json", validation)]:
+        (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+    (output / "report.md").write_text(render(data), encoding="utf-8")
+    print(counts)
+    print(output / "report.md")
+
+
+if __name__ == "__main__":
+    main()

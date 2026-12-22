@@ -14,6 +14,7 @@
 | [Transfer findings across different implementations](project/SEMANTIC-TRANSFER.md) | See how a relational SQL failure predicts the same rejected commit in an append-only event log. |
 | [Prove equivalence over arbitrary histories](project/UNIVERSAL-TRANSFER.md) | Compare 226 transfers and reproduce a five-call counterexample that passed the original probes. |
 | [Check universal requirement correctness](project/REQUIREMENT-CORRECTNESS.md) | See which implementations satisfy the review contract and which share a defect. |
+| [Synthesize minimum universal repairs](project/UNIVERSAL-REPAIRS.md) | Compare all least-cost SQL and event policy repairs with proofs over arbitrary finite histories. |
 | [Derive repairs from failing SQL](project/STRUCTURAL-REPAIRS.md) | Follow a failed review from the observed counterexample to a new SQL guard. See why a plausible repair blocks Alice's valid approval. |
 | [Synthesize minimum transaction repairs](project/TRANSACTION-REPAIRS.md) | Find every least-cost fix for the 13 faulty SQL designs and have Lean check the repairs against fresh executions. |
 | [Generate alternative SQLite implementations](project/TRANSACTION-ALTERNATIVES.md) | See which two concurrent schedules expose all 13 faulty designs across research and prior commercial use. |

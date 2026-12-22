@@ -16,6 +16,7 @@ import knowledge_proofs
 import semantic_proofs
 import universal_proofs
 import requirement_proofs
+import universal_repair_proofs
 
 
 def supported(state, expected):
@@ -92,7 +93,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.RequirementCorrectness", "revalidate")
+        "+AssuranceLean.UniversalRepair", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -108,7 +109,8 @@ def main():
                        "AssuranceLean.Knowledge", "AssuranceLean.Transfer", "Tests.KnowledgeTransfer",
                        "AssuranceLean.SemanticTransfer", "Tests.SemanticTransfer",
                        "AssuranceLean.UniversalTransfer", "Tests.UniversalTransfer",
-                       "AssuranceLean.RequirementCorrectness", "Tests.RequirementCorrectness"]:
+                       "AssuranceLean.RequirementCorrectness", "Tests.RequirementCorrectness",
+                       "AssuranceLean.UniversalRepair", "Tests.UniversalRepair"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -207,10 +209,20 @@ def main():
         run(checker, "RequirementReplay", env=env)
         checked.append("RequirementReplay")
         correctness = requirement_proofs.summarize(requirements, universal)
+        synthesis = output / "universal-repairs"
+        print("Synthesizing minimum universal repairs and checking all ties", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_universal_repairs.py",
+                  semantic, requirements, synthesis), flush=True)
+        replay = universal_repair_proofs.generate(synthesis, requirements)
+        run(lean, "-R", synthesis, "-o", root / "UniversalRepairReplay.olean", replay, env=env)
+        run(checker, "UniversalRepairReplay", env=env)
+        checked.append("UniversalRepairReplay")
+        minimum_repairs = universal_repair_proofs.summarize(synthesis, requirements)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
-                      transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness)
+                      transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness,
+                      universalRepairs=minimum_repairs)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -224,6 +236,8 @@ def main():
     print(behavior)
     print(equivalence)
     print(correctness)
+    print(minimum_repairs)
+    print(synthesis / "report.md")
     print(requirements / "report.md")
     print(universal / "report.md")
     print(semantic / "report.md")

@@ -47,6 +47,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [universal requirement correctness](project/REQUIREMENT-CORRECTNESS.md).** Lean checks every review implementation against an independent contract. In each domain, 19 SQL variants and four event policies satisfy it. The rest have checked counterexamples.
 
+**Implemented — [universal repair synthesis](project/UNIVERSAL-REPAIRS.md).** Lean proves universal correctness, minimum edit cost and completeness of ties for repairs to 94 SQL variants and 30 event policies per domain.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

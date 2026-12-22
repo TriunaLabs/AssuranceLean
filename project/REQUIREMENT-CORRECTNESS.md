@@ -1,5 +1,7 @@
 # Which review implementations satisfy the requirements?
 
+The [universal repair study](UNIVERSAL-REPAIRS.md) synthesizes all least-cost corrections in a declared edit menu and proves their correctness.
+
 Lean proves the original review store satisfies the contract for every finite serialized history in the model. It also identifies implementations that agree with each other and still violate the same requirement.
 
 | Profile | SQL proved | SQL refuted | Event policies proved | Event policies refuted |

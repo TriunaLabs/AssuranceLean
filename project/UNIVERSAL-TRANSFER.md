@@ -1,5 +1,7 @@
 # Can a longer history distinguish two review implementations?
 
+The [requirement correctness study](REQUIREMENT-CORRECTNESS.md) determines which side meets the contract and which equivalent implementations share defects.
+
 **Yes, even when all 42 probes agree.** The search added an upper bound to the SQL commit guard. The first bound that passed every earlier probe was `c.current<=2`. Replaying successively longer runs of unchanged publications exposed this difference in both directions.
 
 | Call | Direct relational update | Append-only event log |

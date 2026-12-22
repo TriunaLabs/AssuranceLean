@@ -15,6 +15,7 @@ import structural_proofs
 import knowledge_proofs
 import semantic_proofs
 import universal_proofs
+import requirement_proofs
 
 
 def supported(state, expected):
@@ -91,7 +92,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.UniversalTransfer", "revalidate")
+        "+AssuranceLean.RequirementCorrectness", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -106,7 +107,8 @@ def main():
                        "Tests.TransactionAlternatives", "Tests.TransactionRepairs", "Tests.StructuralRepairs",
                        "AssuranceLean.Knowledge", "AssuranceLean.Transfer", "Tests.KnowledgeTransfer",
                        "AssuranceLean.SemanticTransfer", "Tests.SemanticTransfer",
-                       "AssuranceLean.UniversalTransfer", "Tests.UniversalTransfer"]:
+                       "AssuranceLean.UniversalTransfer", "Tests.UniversalTransfer",
+                       "AssuranceLean.RequirementCorrectness", "Tests.RequirementCorrectness"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -196,10 +198,19 @@ def main():
         run(checker, "UniversalReplay", env=env)
         checked.append("UniversalReplay")
         equivalence = universal_proofs.summarize(universal, semantic)
+        requirements = output / "requirements"
+        print("Searching for contract violations and proving all remaining implementations", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_requirement_correctness.py",
+                  semantic, requirements), flush=True)
+        replay = requirement_proofs.generate(requirements, universal, semantic)
+        run(lean, "-R", requirements, "-o", root / "RequirementReplay.olean", replay, env=env)
+        run(checker, "RequirementReplay", env=env)
+        checked.append("RequirementReplay")
+        correctness = requirement_proofs.summarize(requirements, universal)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
-                      transfers=transfers, semantic=behavior, universal=equivalence)
+                      transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -212,6 +223,8 @@ def main():
     print(transfers)
     print(behavior)
     print(equivalence)
+    print(correctness)
+    print(requirements / "report.md")
     print(universal / "report.md")
     print(semantic / "report.md")
     print(knowledge / "report.md")

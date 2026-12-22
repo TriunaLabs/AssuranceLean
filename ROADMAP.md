@@ -43,6 +43,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [semantic transfer across implementations](project/SEMANTIC-TRANSFER.md).** A measured decision table connects 113 SQL trials to 34 event-log policies per direction. Lean checks fresh destination histories, shared counterexamples and dependency changes.
 
+**Implemented — [universal semantic equivalence](project/UNIVERSAL-TRANSFER.md).** Lean proves the original pairs agree on every finite serialized history in the model. A new revision guard passes the probe table and fails on the fifth call in both directions.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

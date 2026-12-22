@@ -1,5 +1,7 @@
 # Can an SQL finding predict a failure in an event log?
 
+The [universal equivalence proof](UNIVERSAL-TRANSFER.md) extends these comparisons to arbitrary finite histories and shows where a probe-only match can fail.
+
 A research reviewer read the current evidence after it was republished. SQL rejected the fresh ticket because the guard required `c.current=0`. The [event store](runtime/event_review.py) has no current-revision column. It reconstructs the revision by counting publication events. One generated policy vetoes every commit after the first publication (`later`). It makes the same mistake.
 
 In [schedule 683](KNOWLEDGE.md), Bob reads revision 0, the writer republishes unchanged values, Alice reads revision 1, then Alice and Bob try to commit in turn. **Step 4** is the first divergence. Alice should succeed. Both implementations refuse her. Ten SQL variants per direction reproduce this failure.

@@ -17,14 +17,17 @@ structure Policy where
   immediate : Bool
   deriving DecidableEq
 
-def allows (p : Policy) (epoch : Nat) (ticket : Option Nat) (phase : Temporal.Phase)
-    (spent : Bool) : Bool :=
-  ticket.any fun issued => !(p.vetoes.any fun
-    | .moved => epoch != issued
-    | .later => epoch != 0
+def accepts (p : Policy) (same zero : Bool) (phase : Temporal.Phase) (spent : Bool) : Bool :=
+  !(p.vetoes.any fun
+    | .moved => !same
+    | .later => !zero
     | .spent => spent
     | .approved => phase == .approved
     | .reopened => phase == .reopened)
+
+def allows (p : Policy) (epoch : Nat) (ticket : Option Nat) (phase : Temporal.Phase)
+    (spent : Bool) : Bool :=
+  ticket.any fun issued => accepts p (epoch == issued) (epoch == 0) phase spent
 
 def publish (p : Policy) (phase : Temporal.Phase) (supported : Bool) :=
   if p.immediate && !supported then Temporal.Phase.reopened else phase

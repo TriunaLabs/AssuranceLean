@@ -1,5 +1,7 @@
 # Minimum repairs with a universal correctness proof
 
+The [repair selector](REPAIR-SELECTION.md) ranks these minimum edit sets and checks the selected programs in Lean.
+
 The [review contract](REQUIREMENT-CORRECTNESS.md) exposed 94 defective SQL implementations and 30 defective event policies in each domain. The synthesizer now produces all least-cost repairs within the edit menu below. A winner must meet the contract for **every finite serialized history** in the Lean model.
 
 ## A three-edit repair

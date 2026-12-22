@@ -17,6 +17,7 @@ import semantic_proofs
 import universal_proofs
 import requirement_proofs
 import universal_repair_proofs
+import selection_proofs
 
 
 def supported(state, expected):
@@ -93,7 +94,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.UniversalRepair", "revalidate")
+        "+AssuranceLean.RepairSelection", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -110,7 +111,8 @@ def main():
                        "AssuranceLean.SemanticTransfer", "Tests.SemanticTransfer",
                        "AssuranceLean.UniversalTransfer", "Tests.UniversalTransfer",
                        "AssuranceLean.RequirementCorrectness", "Tests.RequirementCorrectness",
-                       "AssuranceLean.UniversalRepair", "Tests.UniversalRepair"]:
+                       "AssuranceLean.UniversalRepair", "Tests.UniversalRepair",
+                       "AssuranceLean.RepairSelection", "Tests.RepairSelection"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -218,11 +220,20 @@ def main():
         run(checker, "UniversalRepairReplay", env=env)
         checked.append("UniversalRepairReplay")
         minimum_repairs = universal_repair_proofs.summarize(synthesis, requirements)
+        selection = output / "repair-selection"
+        print("Ranking tied minimum repairs and replaying selected programs", flush=True)
+        replay = selection_proofs.generate(selection, synthesis)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_repair_selection.py",
+                  synthesis, selection), flush=True)
+        run(lean, "-R", selection, "-o", root / "SelectionReplay.olean", replay, env=env)
+        run(checker, "SelectionReplay", env=env)
+        checked.append("SelectionReplay")
+        selected = selection_proofs.summarize(selection, synthesis)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
                       transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness,
-                      universalRepairs=minimum_repairs)
+                      universalRepairs=minimum_repairs, repairSelection=selected)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -237,6 +248,8 @@ def main():
     print(equivalence)
     print(correctness)
     print(minimum_repairs)
+    print(selected)
+    print(selection / "report.md")
     print(synthesis / "report.md")
     print(requirements / "report.md")
     print(universal / "report.md")

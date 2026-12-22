@@ -17,7 +17,7 @@ UPDATE = {"UPDATE tx_case SET current=?,phase=? WHERE id=?": "direct",
           "UPDATE tx_case SET current=?1 WHERE id=?3": "deferred"}
 
 
-def query(sql):
+def parse_query(sql):
     insert, update = sql
     start, rest = insert.split(WHERE)
     if start not in (HEAD, HEAD + JOIN):
@@ -27,13 +27,18 @@ def query(sql):
     while where:
         for fragment, name in FILTERS.items():
             if where.startswith(fragment):
-                conditions.append("." + name)
+                conditions.append(name)
                 where = where[len(fragment):]
                 break
         else:
             raise ValueError("unsupported predicate")
-    return (f"⟨{boolean(start != HEAD)}, [{', '.join(conditions)}], {boolean(ACTIONS[action])}, "
-            f".{UPDATE[update]}, none⟩")
+    return start != HEAD, conditions, ACTIONS[action], UPDATE[update]
+
+
+def query(sql):
+    join, filters, preserve, update = parse_query(sql)
+    conditions = ", ".join("." + name for name in filters)
+    return f"⟨{boolean(join)}, [{conditions}], {boolean(preserve)}, .{update}, none⟩"
 
 
 def generate(directory: Path, semantic: Path):

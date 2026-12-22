@@ -16,6 +16,7 @@
 | [Check universal requirement correctness](project/REQUIREMENT-CORRECTNESS.md) | See which implementations satisfy the review contract and which share a defect. |
 | [Synthesize minimum universal repairs](project/UNIVERSAL-REPAIRS.md) | Compare all least-cost SQL and event policy repairs with proofs over arbitrary finite histories. |
 | [Select among minimum repairs](project/REPAIR-SELECTION.md) | See why the selector prefers one universally correct repair and where a future requirement could change the decision. |
+| [Revalidate after a requirement change](project/REQUIREMENT-EVOLUTION.md) | Find which verified programs overwrite an earlier receipt when reconsideration becomes possible, then check their minimum repairs. |
 | [Derive repairs from failing SQL](project/STRUCTURAL-REPAIRS.md) | Follow a failed review from the observed counterexample to a new SQL guard. See why a plausible repair blocks Alice's valid approval. |
 | [Synthesize minimum transaction repairs](project/TRANSACTION-REPAIRS.md) | Find every least-cost fix for the 13 faulty SQL designs and have Lean check the repairs against fresh executions. |
 | [Generate alternative SQLite implementations](project/TRANSACTION-ALTERNATIVES.md) | See which two concurrent schedules expose all 13 faulty designs across research and prior commercial use. |

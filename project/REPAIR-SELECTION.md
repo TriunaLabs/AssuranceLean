@@ -1,5 +1,7 @@
 # Which minimum repair should we use?
 
+The [requirement evolution study](REQUIREMENT-EVOLUTION.md) makes the stress case reachable and checks all previously verified programs against the expanded contract.
+
 The selector recommends one exact SQL pair or event policy for every source in the [minimum repair catalog](UNIVERSAL-REPAIRS.md). Lean checks that the selected implementation satisfies the review contract for every finite serialized history in the model. It also checks minimum edit cost and the ranking of every equally cheap correct alternative. The output is a recommendation for the synthetic stores. The replay leaves the source implementations intact.
 
 | Domain | SQL ties resolved | Event policy ties resolved | Only one minimum repair | Already correct |

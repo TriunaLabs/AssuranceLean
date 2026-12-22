@@ -77,6 +77,10 @@ class Stream:
                 data, phase = e["data"], e["phase"]
             elif action == "notify":
                 phase = e["phase"]
+            elif action == "reconsider":
+                if e["accepted"]:
+                    epoch += 1
+                    phase, copies = "pending", {}
             else:
                 raise ValueError("bad event")
         return dict(phase=phase, revision=epoch, data=data, copies=copies, receipt=receipt)
@@ -130,6 +134,13 @@ class Stream:
             phase = self.policy.publish(state["phase"], self.supported(past[0], data))
             return dict(phase=phase, data=data), expected_revision + 1
         return self.append("publish", decide)
+
+    def reconsider(self, expected_revision):
+        def decide(past, state):
+            ok = (state["revision"] == expected_revision and state["phase"] == "approved"
+                  and state["receipt"] is not None and self.supported(past[0], state["data"]))
+            return dict(accepted=ok), ok
+        return self.append("reconsider", decide)
 
     def notify(self):
         def decide(past, state):

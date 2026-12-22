@@ -12,6 +12,7 @@ import AssuranceLean.UniversalTransfer
 import AssuranceLean.RequirementCorrectness
 import AssuranceLean.UniversalRepair
 import AssuranceLean.RepairSelection
+import AssuranceLean.RequirementEvolution
 import AssuranceLean.Resolution
 import AssuranceLean.MinimumEvidence
 import AssuranceLean.Obligations

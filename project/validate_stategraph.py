@@ -18,6 +18,7 @@ import universal_proofs
 import requirement_proofs
 import universal_repair_proofs
 import selection_proofs
+import evolution_proofs
 
 
 def supported(state, expected):
@@ -94,7 +95,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.RepairSelection", "revalidate")
+        "+AssuranceLean.RequirementEvolution", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -112,7 +113,8 @@ def main():
                        "AssuranceLean.UniversalTransfer", "Tests.UniversalTransfer",
                        "AssuranceLean.RequirementCorrectness", "Tests.RequirementCorrectness",
                        "AssuranceLean.UniversalRepair", "Tests.UniversalRepair",
-                       "AssuranceLean.RepairSelection", "Tests.RepairSelection"]:
+                       "AssuranceLean.RepairSelection", "Tests.RepairSelection",
+                       "AssuranceLean.RequirementEvolution", "Tests.RequirementEvolution"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -229,11 +231,20 @@ def main():
         run(checker, "SelectionReplay", env=env)
         checked.append("SelectionReplay")
         selected = selection_proofs.summarize(selection, synthesis)
+        evolution = output / "requirement-evolution"
+        print("Revalidating historical programs under reconsideration and proving minimum repairs", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_requirement_evolution.py",
+                  synthesis, selection, evolution), flush=True)
+        replay = evolution_proofs.generate(evolution, selection)
+        run(lean, "-R", evolution, "-o", root / "EvolutionReplay.olean", replay, env=env)
+        run(checker, "EvolutionReplay", env=env)
+        checked.append("EvolutionReplay")
+        evolved = evolution_proofs.summarize(evolution, selection)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
                       transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness,
-                      universalRepairs=minimum_repairs, repairSelection=selected)
+                      universalRepairs=minimum_repairs, repairSelection=selected, requirementEvolution=evolved)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -249,6 +260,8 @@ def main():
     print(correctness)
     print(minimum_repairs)
     print(selected)
+    print(evolved)
+    print(evolution / "report.md")
     print(selection / "report.md")
     print(synthesis / "report.md")
     print(requirements / "report.md")

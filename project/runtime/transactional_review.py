@@ -181,6 +181,20 @@ class ReviewStore:
             self._log("publish")
             return revision + 1
 
+    def reconsider(self, expected_revision):
+        """Return a supported approval to pending, retaining its unique receipt."""
+        nat(expected_revision)
+        with self._transaction():
+            claim, revision, phase, data = self._head()
+            ok = (revision == expected_revision and phase == "approved" and _supported(claim, data)
+                  and self.db.execute("SELECT 1 FROM tx_receipt WHERE id=?", (self.id,)).fetchone() is not None)
+            if ok:
+                self.db.execute("INSERT INTO tx_version VALUES(?,?,?)", (self.id, revision+1, encode(data)))
+                self.db.execute("DELETE FROM tx_copy WHERE id=?", (self.id,))
+                self.db.execute("UPDATE tx_case SET current=?,phase='pending' WHERE id=?", (revision+1, self.id))
+            self._log("reconsider")
+            return ok
+
     def notify(self):
         """An out-of-band notification is optional and always consults the latest revision."""
         with self._transaction():

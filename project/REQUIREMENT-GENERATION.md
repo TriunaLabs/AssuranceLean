@@ -1,5 +1,7 @@
 # Which existing checks does a verified approval depend on?
 
+The [next study](CHECK-COMBINATIONS.md) removes combinations of checks, including the backups introduced here, and verifies every minimum restoration.
+
 Suppose a refactor loses one condition in a receipt query, or an event policy stops checking one veto. Which approvals could change? Which checks already have a second line of defense?
 
 This study starts with the [verified inspection targets](REQUIREMENT-DISCOVERY.md) and the existing [approval rule](Tests/RequirementCorrectness.lean). It generates a stronger requirement for each relevant implementation check. **If that check is omitted, every commit with a held ticket and matching credential must still give the decision required by the original contract.**

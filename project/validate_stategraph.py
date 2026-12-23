@@ -21,6 +21,7 @@ import selection_proofs
 import evolution_proofs
 import discovery_proofs
 import generation_proofs
+import combination_proofs
 
 
 def supported(state, expected):
@@ -97,7 +98,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.RequirementGeneration", "revalidate")
+        "+AssuranceLean.CheckCombinations", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -118,7 +119,8 @@ def main():
                        "AssuranceLean.RepairSelection", "Tests.RepairSelection",
                        "AssuranceLean.RequirementEvolution", "Tests.RequirementEvolution",
                        "AssuranceLean.RequirementDiscovery", "Tests.RequirementDiscovery",
-                       "AssuranceLean.RequirementGeneration", "Tests.RequirementGeneration"]:
+                       "AssuranceLean.RequirementGeneration", "Tests.RequirementGeneration",
+                       "AssuranceLean.CheckCombinations", "Tests.CheckCombinations"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -263,12 +265,22 @@ def main():
         run(checker, "GenerationReplay", env=env, timeout=900)
         checked.append("GenerationReplay")
         generated = generation_proofs.summarize(generation, discovery)
+        combinations = output / "check-combinations"
+        print("Checking simultaneous losses of original and backup checks", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_check_combinations.py",
+                  discovery, generation, combinations), flush=True)
+        replay = combination_proofs.generate(combinations, generation)
+        matrix = json.loads(run(lean, "-R", combinations, "-o", root / "CombinationReplay.olean",
+                                replay, env=env, timeout=900))
+        run(checker, "CombinationReplay", env=env, timeout=900)
+        checked.append("CombinationReplay")
+        combined = combination_proofs.summarize(combinations, generation, matrix)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
                       transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness,
                       universalRepairs=minimum_repairs, repairSelection=selected, requirementEvolution=evolved,
-                      requirementDiscovery=discovered, requirementGeneration=generated)
+                      requirementDiscovery=discovered, requirementGeneration=generated, checkCombinations=combined)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -287,6 +299,8 @@ def main():
     print(evolved)
     print(discovered)
     print(generated)
+    print(combined)
+    print(combinations / "report.md")
     print(generation / "report.md")
     print(discovery / "report.md")
     print(evolution / "report.md")

@@ -87,27 +87,33 @@ def exercise(store, name, path, grant):
                 accepted=accepted, receipt=after["receipt"], finalPhase=after["phase"])
 
 
-def benchmark(name, old, proposals, folder):
+def measurements(name, rows, log, cache):
     scope = profile(name)[0].scope
+
+    def measure(src, edits):
+        program = reinforce(src, edits)
+        key = encode(program)
+        if key not in cache:
+            observations = []
+            for j, (path, grant) in enumerate(prefixes()):
+                episode = f"guard-{len(cache)}-{j}"
+                if isinstance(src, list):
+                    store = Rows(Worker(rows, {INSERT: program[0], PUBLISH: program[1]}), scope, episode)
+                else:
+                    policy = CheckedPolicy(tuple(src["vetoes"]), src["immediate"], edits)
+                    store = Events(log, scope, episode, policy)
+                observations.append(exercise(store, name, path, grant))
+            cache[key] = observations
+        return cache[key]
+
+    return measure
+
+
+def benchmark(name, old, proposals, folder):
     cache, results, refs = {}, {}, []
     with connect(folder / "rows.sqlite", initialize=True) as rows, \
             event_review.connect(folder / "events.sqlite", initialize=True) as log:
-        def measure(src, edits):
-            program = reinforce(src, edits)
-            key = encode(program)
-            if key not in cache:
-                observations = []
-                for j, (path, grant) in enumerate(prefixes()):
-                    episode = f"guard-{len(cache)}-{j}"
-                    if isinstance(src, list):
-                        store = Rows(Worker(rows, {INSERT: program[0], PUBLISH: program[1]}), scope, episode)
-                    else:
-                        policy = CheckedPolicy(tuple(src["vetoes"]), src["immediate"], edits)
-                        store = Events(log, scope, episode, policy)
-                    observations.append(exercise(store, name, path, grant))
-                cache[key] = observations
-            return cache[key]
-
+        measure = measurements(name, rows, log, cache)
         for c, proposal in zip(old["cases"], proposals, strict=True):
             require(c["id"] == proposal["source"], "prior source mismatch")
             idx = c["patch"]["target"]

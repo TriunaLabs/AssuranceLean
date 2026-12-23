@@ -55,6 +55,8 @@ Development currently uses internal implementations, automated controls and loca
 
 **Implemented — [requirement change discovery](project/REQUIREMENT-DISCOVERY.md).** Two of five generated inspection permissions invalidate 38 of 70 verified programs in each domain. Lean checks the failures and minimum repairs for every combination.
 
+**Implemented — [requirement generation from implementation structure](project/REQUIREMENT-GENERATION.md).** Lean derives 228 obligations per domain from the original approval rule and the guards of 62 programs. It verifies 179 failures and the minimum backup checks for any subset of the new obligations.
+
 | Order | Capability | What earns its place in the language |
 | --- | --- | --- |
 | Demonstrated locally | Versioned requirements and checked theorem links | The coverage report follows checked traces and joint implementation proofs through imports. It exposes unproved revisions, links that miss an explicitly requested revision and gaps in declared effects. Mapping business intent to a proposition and enumerating all real effect paths remain review responsibilities. [Coverage and traceability](project/LANGUAGE.md#inspect-requirement-coverage) |

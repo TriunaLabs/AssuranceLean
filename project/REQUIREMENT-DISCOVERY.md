@@ -1,5 +1,7 @@
 # Which possible requirement changes would invalidate verified reviews?
 
+The [next study](REQUIREMENT-GENERATION.md) derives new requirements from the individual checks in these repaired programs and the existing approval rule.
+
 A reviewer may want to inspect a case after it leaves the pending phase. What happens if the new inspection feature issues a normal revision-bound ticket? The approval rule stays the same. Only a supported, pending review without a receipt may approve.
 
 The [previous study](REQUIREMENT-EVOLUTION.md) started with a specific requirement change. Here the input is a family of changes. The search explores reachable review states and proposes one inspection permission for each distinct combination of phase, evidence support and receipt presence outside pending. It tests the old commit programs with those tickets and searches for edits when an approval violates the contract.

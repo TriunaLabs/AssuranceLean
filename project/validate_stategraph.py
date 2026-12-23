@@ -20,6 +20,7 @@ import universal_repair_proofs
 import selection_proofs
 import evolution_proofs
 import discovery_proofs
+import generation_proofs
 
 
 def supported(state, expected):
@@ -96,7 +97,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.RequirementDiscovery", "revalidate")
+        "+AssuranceLean.RequirementGeneration", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -116,7 +117,8 @@ def main():
                        "AssuranceLean.UniversalRepair", "Tests.UniversalRepair",
                        "AssuranceLean.RepairSelection", "Tests.RepairSelection",
                        "AssuranceLean.RequirementEvolution", "Tests.RequirementEvolution",
-                       "AssuranceLean.RequirementDiscovery", "Tests.RequirementDiscovery"]:
+                       "AssuranceLean.RequirementDiscovery", "Tests.RequirementDiscovery",
+                       "AssuranceLean.RequirementGeneration", "Tests.RequirementGeneration"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -251,12 +253,22 @@ def main():
         run(checker, "DiscoveryReplay", env=env, timeout=900)
         checked.append("DiscoveryReplay")
         discovered = discovery_proofs.summarize(discovery, evolution)
+        generation = output / "requirement-generation"
+        print("Generating single-check resilience requirements from verified programs", flush=True)
+        generation_proofs.extract(generation, discovery, lean, run, env)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_requirement_generation.py",
+                  discovery, generation), flush=True)
+        replay = generation_proofs.generate(generation, discovery)
+        run(lean, "-R", generation, "-o", root / "GenerationReplay.olean", replay, env=env, timeout=900)
+        run(checker, "GenerationReplay", env=env, timeout=900)
+        checked.append("GenerationReplay")
+        generated = generation_proofs.summarize(generation, discovery)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
                       transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness,
                       universalRepairs=minimum_repairs, repairSelection=selected, requirementEvolution=evolved,
-                      requirementDiscovery=discovered)
+                      requirementDiscovery=discovered, requirementGeneration=generated)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -274,6 +286,8 @@ def main():
     print(selected)
     print(evolved)
     print(discovered)
+    print(generated)
+    print(generation / "report.md")
     print(discovery / "report.md")
     print(evolution / "report.md")
     print(selection / "report.md")

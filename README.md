@@ -18,6 +18,7 @@
 | [Select among minimum repairs](project/REPAIR-SELECTION.md) | See why the selector prefers one universally correct repair and where a future requirement could change the decision. |
 | [Revalidate after a requirement change](project/REQUIREMENT-EVOLUTION.md) | Find which verified programs overwrite an earlier receipt when reconsideration becomes possible, then check their minimum repairs. |
 | [Discover breaking requirement changes](project/REQUIREMENT-DISCOVERY.md) | Explore which new inspection permissions let a reopened review approve, and check minimum repairs for any combination. |
+| [Generate changes from existing checks](project/REQUIREMENT-GENERATION.md) | Find which approval rules depend on a single SQL condition or event veto, then prove the smallest set of backup checks. |
 | [Derive repairs from failing SQL](project/STRUCTURAL-REPAIRS.md) | Follow a failed review from the observed counterexample to a new SQL guard. See why a plausible repair blocks Alice's valid approval. |
 | [Synthesize minimum transaction repairs](project/TRANSACTION-REPAIRS.md) | Find every least-cost fix for the 13 faulty SQL designs and have Lean check the repairs against fresh executions. |
 | [Generate alternative SQLite implementations](project/TRANSACTION-ALTERNATIVES.md) | See which two concurrent schedules expose all 13 faulty designs across research and prior commercial use. |

@@ -1,5 +1,7 @@
 # What breaks when a review can return to pending?
 
+The [next study](REQUIREMENT-DISCOVERY.md) automatically generates inspection permissions and checks which ones invalidate these verified repairs.
+
 A review can now return to pending after approval. The original receipt stays in force. A reviewer can inspect current evidence and obtain a fresh ticket, but cannot issue another receipt for the same episode.
 
 The old contract let implementations rely on a shortcut. A pending review could never have a receipt. The new operation makes that combination reachable.

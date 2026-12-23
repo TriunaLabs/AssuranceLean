@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 PROJECT = Path(__file__).resolve().parent
 
 
-def run(*args, env=None):
-    result = subprocess.run(args, cwd=PROJECT, env=env, capture_output=True, encoding="utf-8", timeout=600)
+def run(*args, env=None, timeout=600):
+    result = subprocess.run(args, cwd=PROJECT, env=env, capture_output=True, encoding="utf-8", timeout=timeout)
     if result.returncode:
         raise SystemExit(result.stdout + result.stderr or str(args))
     return result.stdout.strip()

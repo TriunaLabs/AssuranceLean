@@ -19,6 +19,7 @@ import requirement_proofs
 import universal_repair_proofs
 import selection_proofs
 import evolution_proofs
+import discovery_proofs
 
 
 def supported(state, expected):
@@ -95,7 +96,7 @@ def main():
     output = parser.parse_args().output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run("lake", "build", "+AssuranceLean.Concurrent", "+AssuranceLean.EvidenceCandidates",
-        "+AssuranceLean.RequirementEvolution", "revalidate")
+        "+AssuranceLean.RequirementDiscovery", "revalidate")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
@@ -114,7 +115,8 @@ def main():
                        "AssuranceLean.RequirementCorrectness", "Tests.RequirementCorrectness",
                        "AssuranceLean.UniversalRepair", "Tests.UniversalRepair",
                        "AssuranceLean.RepairSelection", "Tests.RepairSelection",
-                       "AssuranceLean.RequirementEvolution", "Tests.RequirementEvolution"]:
+                       "AssuranceLean.RequirementEvolution", "Tests.RequirementEvolution",
+                       "AssuranceLean.RequirementDiscovery", "Tests.RequirementDiscovery"]:
             print("Checking", module, flush=True)
             if module.startswith("Tests."):
                 path = Path(*module.split("."))
@@ -240,11 +242,21 @@ def main():
         run(checker, "EvolutionReplay", env=env)
         checked.append("EvolutionReplay")
         evolved = evolution_proofs.summarize(evolution, selection)
+        discovery = output / "requirement-discovery"
+        print("Searching for inspection permissions that break verified reviews", flush=True)
+        print(run(sys.executable, "-X", "utf8", "-B", "runtime/test_requirement_discovery.py",
+                  evolution, discovery), flush=True)
+        replay = discovery_proofs.generate(discovery, evolution)
+        run(lean, "-R", discovery, "-o", root / "DiscoveryReplay.olean", replay, env=env, timeout=900)
+        run(checker, "DiscoveryReplay", env=env, timeout=900)
+        checked.append("DiscoveryReplay")
+        discovered = discovery_proofs.summarize(discovery, evolution)
     validation = dict(toolchain=(PROJECT / "lean-toolchain").read_text().strip(),
                       kernelChecked=checked, shortestFailures=counts, concurrent=concurrent,
                       sqlite=stats, alternatives=alternatives, repairs=repaired, structural=derived,
                       transfers=transfers, semantic=behavior, universal=equivalence, requirements=correctness,
-                      universalRepairs=minimum_repairs, repairSelection=selected, requirementEvolution=evolved)
+                      universalRepairs=minimum_repairs, repairSelection=selected, requirementEvolution=evolved,
+                      requirementDiscovery=discovered)
     for filename, value in [("report.json", data), ("validation.json", validation)]:
         (output / filename).write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
     (output / "report.md").write_text(render(data), encoding="utf-8")
@@ -261,6 +273,8 @@ def main():
     print(minimum_repairs)
     print(selected)
     print(evolved)
+    print(discovered)
+    print(discovery / "report.md")
     print(evolution / "report.md")
     print(selection / "report.md")
     print(synthesis / "report.md")

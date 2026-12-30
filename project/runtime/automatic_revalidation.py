@@ -38,6 +38,11 @@ def _explain(view):
             for g in view["groups"]]
 
 
+def support_mask(groups):
+    """Positions identify exact scoped pins under the fixed policy, as in Lean supportMask."""
+    return [[a["state"] == "supported" for a in g["alternatives"]] for g in groups]
+
+
 class Monitor:
     """One durable watch per ledger scope. All updates share the writer transaction."""
 
@@ -160,6 +165,24 @@ class Monitor:
             due = state["nextDue"]
             delay = poll_seconds if due is None else min(poll_seconds, max(0, due - self._now()))
             stop.wait(delay)
+
+    def support_changes(self):
+        """Recover changed support for still-ready decisions from the audited watch history.
+
+        Keep the previous evaluation per rule. An unrelated batch can intervene between
+        evaluations. This projection leaves stored batch bytes and historical receipts intact.
+        """
+        previous = {}
+        changes = []
+        for batch in self.audit():
+            for name, paths in batch["paths"].items():
+                ready = batch["ready"][name]
+                old_ready, old_paths = previous.get(name, (False, []))
+                if old_ready and ready and support_mask(old_paths) != support_mask(paths):
+                    changes.append(dict(rule=name, number=batch["number"], tick=batch["tick"],
+                                        sequence=batch["sequence"], before=old_paths, after=paths))
+                previous[name] = ready, paths
+        return changes
 
     def audit(self):
         """Read-only reconstruction with full Lean evaluations, including rules the index skipped."""

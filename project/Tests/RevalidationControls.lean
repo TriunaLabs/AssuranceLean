@@ -8,8 +8,16 @@ namespace RevalidationControls
 run_cmd
   Lean.Elab.Command.liftTermElabM do
     for name in [``visible_iff, ``supported_iff, ``challenge_precedence, ``retirement_blocks, ``ready_iff,
-                 ``later_preserves_history, ``unrelated_preserves, ``stable_between, ``ready_stable_between] do
+                 ``later_preserves_history, ``unrelated_preserves, ``stable_between, ``ready_stable_between,
+                 ``backup_rebinds, ``defeated_blocks_rebind, ``admitLocal_iff, ``rebind_fences] do
       Assurance.Language.auditAxioms name
+
+#guard rebound [[.supported, .supported]] [[.expired, .supported]]
+#guard !rebound [[.missing, .supported]] [[.expired, .supported]]
+#guard !rebound [[.supported, .supported]] [[.conflicting, .supported]]
+#guard !admitLocal 3 4 true true [[.supported]] [[.supported]]
+#guard !admitLocal 4 4 true false [[.supported]] [[.supported]]
+#guard admitLocal 4 4 true true [[.supported]] [[.supported]]
 
 #guard !ready []
 #guard !ready [[]]

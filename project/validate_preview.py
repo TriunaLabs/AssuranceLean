@@ -21,6 +21,8 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     python = [sys.executable, "-X", "utf8", "-B"]
     checks = [
+        ("baseline", python + ["check_baseline.py"]),
+        ("baseline-controls", python + ["test_baseline.py"]),
         ("native", python + ["test.py", "--results", str(output / "native.json")]),
         ("language-example", ["lake", "env", "lean", "../docs/LanguageWalkthrough.lean"]),
         ("joint-requirements", ["lake", "env", "lean", "../docs/JointRequirements.lean"]),

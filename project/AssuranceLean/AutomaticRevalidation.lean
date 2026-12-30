@@ -57,4 +57,51 @@ theorem ready_stable_between (groups : List (List Pin)) (cutoff lo hi : Nat) (fa
   intro p hp
   exact stable_between p cutoff lo hi facts order (quiet g hg p hp)
 
+/-- Compare every supported pin position under the same immutable policy.
+    The position in a group identifies the scoped pin, including its revision and digest. -/
+def supportMask (rows : List (List Status)) : List (List Bool) :=
+  rows.map fun row => row.map (· == .supported)
+
+def rebound (before after : List (List Status)) : Bool :=
+  ready before && ready after && decide (supportMask before ≠ supportMask after)
+
+/-- Losing one alternative preserves eligibility when an uncontested backup remains.
+    An active challenge on any alternative still vetoes the group. -/
+theorem backup_rebinds (others : List Status) (rest : List (List Status))
+    (backup : Status.supported ∈ others) (clear : Status.conflicting ∉ others)
+    (ok : ∀ row ∈ rest, Status.supported ∈ row ∧ Status.conflicting ∉ row) :
+    rebound ((.supported :: others) :: rest) ((.expired :: others) :: rest) = true := by
+  simp [rebound, ready_iff, supportMask, backup, clear]
+  exact ok
+
+theorem defeated_blocks_rebind (before rest : List (List Status)) (row : List Status)
+    (veto : Status.conflicting ∈ row) :
+    rebound before (row :: rest) = false := by
+  have blocked : ready (row :: rest) = false := by
+    apply Bool.eq_false_iff.mpr
+    intro h
+    exact (((ready_iff _).mp h).2 row (by simp)).2 veto
+  simp [rebound, blocked]
+
+/-- A local effect requires a fresh approval at this watch generation and exact binding.
+    The host provides current identity, time and nonce consumption under its writer lock. -/
+def admitLocal (approved current : Nat) (exact unused : Bool)
+    (before after : List (List Status)) : Bool :=
+  approved == current && exact && unused && ready before && ready after && decide (before = after)
+
+theorem admitLocal_iff (approved current : Nat) (exact unused : Bool)
+    (before after : List (List Status)) :
+    admitLocal approved current exact unused before after = true ↔
+      approved = current ∧ exact = true ∧ unused = true ∧ ready before = true ∧
+      ready after = true ∧ before = after := by
+  simp [admitLocal, and_assoc]
+
+theorem rebind_fences (approved current : Nat) (exact unused : Bool)
+    (before after : List (List Status)) (changed : rebound before after = true) :
+    admitLocal approved current exact unused before after = false := by
+  apply Bool.eq_false_iff.mpr
+  intro h
+  obtain ⟨_, _, _, _, _, rfl⟩ := (admitLocal_iff ..).mp h
+  simp [rebound] at changed
+
 end Assurance.Revalidation

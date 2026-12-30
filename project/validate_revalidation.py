@@ -34,6 +34,7 @@ def main():
             run(checker, module, env=env)
     run(*python, "runtime/test_revalidation.py")
     run(*python, "runtime/test_automatic_revalidation.py")
+    print(run(*python, "runtime/test_support_changes.py"), flush=True)
     print("Replaying signed synthetic evidence", flush=True)
     print(run(*python, "runtime/demo_revalidation.py", output), flush=True)
     run(*python, "runtime/demo_revalidation.py", output, "--verify")

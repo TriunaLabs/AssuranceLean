@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from automatic_revalidation import Monitor, WATCH_SCHEMA
+from automatic_revalidation import Monitor, WATCH_SCHEMA, support_mask
 from documents import fields, label, nat, sha, validate_roots
 from records import digest, encode, require, verified_with_signer
 
@@ -291,6 +291,8 @@ class Ledger:
         right = evaluate(self.policy, events, new, now, names)
         return dict(rechecked=names, reopened=[n for n in names if left[n]["ready"] and not right[n]["ready"]],
                     restored=[n for n in names if not left[n]["ready"] and right[n]["ready"]],
+                    rebound=[n for n in names if left[n]["ready"] and right[n]["ready"] and
+                             support_mask(left[n]["groups"]) != support_mask(right[n]["groups"])],
                     current=right)
 
     def _receipt(self, name, tick, events):

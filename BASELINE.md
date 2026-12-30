@@ -2,7 +2,7 @@
 
 ## Baseline
 
-Local main and origin/main matched at `a5c4bd169246967fb41f6f9850065bb21d058a8e` with a clean working tree before changes. The package is MIT licensed, version 0.16.0-alpha.1. The [Linux run](https://github.com/TriunaLabs/AssuranceLean/actions/runs/51445520051) reports Python 3.12.16, 21 passing native checks, 24 successful replay commands and a matching published calibration history. The Lean toolchain is pinned to 4.35.0. These results apply to that revision only.
+Local main and origin/main matched at `a5c4bd169246967fb41f6f9850065bb21d058a8e` with a clean working tree before changes. The package is MIT licensed, version 0.16.0-alpha.1. The [Linux run](https://github.com/TriunaLabs/AssuranceLean/actions/runs/51445520051) reports Python 3.12.16, 21 passing native checks, 24 successful checks including the published calibration comparison. The Lean toolchain is pinned to 4.35.0. These results apply to that revision only.
 
 The [frozen ledger](GAPS.md) maps 227 entries against this checkout. The 54 workstream and subsection entries, 57 reasoning entries, 18 acceptance controls, 94 appendix invariants and threat controls, one retry comparator and three external interfaces overlap. A row stays open when a test covers only part of the requested behavior.
 
@@ -44,6 +44,19 @@ AL-01.2, AL-03.2, K-02, K-07, AC-05, AC-07 and AL-GEN-040 gain partial coverage.
 The [Lean extension](project/AssuranceLean/AutomaticRevalidation.lean) proves backup survival for a challenge-free group with an expired first pin and satisfied remaining groups, challenge veto, exact modeled admission conditions and refusal after a support change. [Controls](project/Tests/RevalidationControls.lean) audit the axioms. [Independent fixture evaluation](project/runtime/test_support_changes.py) computes support directly from authenticated facts and recursive rules and compares every recorded readiness map and support transition. It shares inputs and authentication with the host. It is a separate algorithm written in the same change. No independent organizational sign-off or general model-to-code theorem is claimed.
 
 The [mock sink](project/runtime/demo_support_changes.py) uses a conservative whole-scope generation. Any observed batch can invalidate a grant, including unrelated activity. A successful insert consumes its nonce. A duplicate has no further effect. Revalidation itself never invokes the sink. This exercise establishes neither commercial use nor scientific truth.
+
+## Verification record
+
+[Implementation 8ad5fd4](https://github.com/TriunaLabs/AssuranceLean/commit/8ad5fd4e2482ce253d4e07a715afea426cdc8fb0) passed the targeted Windows revalidation suite and the [Linux preview replay](https://github.com/TriunaLabs/AssuranceLean/actions/runs/52799216528). The Linux summary has 26 passing entries including two new baseline checks. It separately reports 21 native checks. The earlier count of 24 includes the calibration comparison.
+
+Both hosts reported five batches per profile and exactly one mock insert per profile. The expiry reopened `scoped-analysis@1` and `conditional-statement-review@1` in research, and `historical-practice@1` and `counsel-packet-review@1` in prior use. Both retained `alternative@1` with changed support.
+
+| Captured evidence | SHA-256 of original file |
+| --- | --- |
+| Windows local revalidation `validation.json` | `0ae0ffbf11dc1c256fd8e6b1da382a920b80e583cda4e1b76205997cf7a94957` |
+| Linux preview artifact `summary.json` | `8449f76f41e1344b4944e61b12c7bae842a33031b124e3df0f7886c8fc2fdeea` |
+
+These digests identify captured bytes. Reruns may produce different files. The first proof draft failed elaboration. The checked version supplies the remaining group premise and the contradiction from the veto explicitly.
 
 ## Reproduction and next controls
 

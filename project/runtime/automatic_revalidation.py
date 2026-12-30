@@ -32,14 +32,19 @@ def _triggers(events, tick, mode):
 
 
 def _explain(view):
-    return [dict(path=g["path"], alternatives=[
+    paths = [dict(path=g["path"], alternatives=[
         dict(source=a["pin"]["source"], predicate=a["pin"]["predicate"], revision=a["pin"]["revision"],
              state=a["state"], records=[e["seq"] for e in a["records"]]) for a in g["alternatives"]])
             for g in view["groups"]]
+    if paths and "supportingArguments" in view["groups"][0]:
+        paths[0]["supportingArguments"] = view["groups"][0]["supportingArguments"]
+    return paths
 
 
 def support_mask(groups):
     """Positions identify exact scoped pins under the fixed policy, as in Lean supportMask."""
+    if groups and "supportingArguments" in groups[0]:
+        return groups[0]["supportingArguments"]
     return [[a["state"] == "supported" for a in g["alternatives"]] for g in groups]
 
 
@@ -78,6 +83,7 @@ class Monitor:
 
     def latest(self):
         """Read the last durable state without triggering any work. Check overdue before displaying it."""
+        self.ledger.check_scope()
         batch = self._latest()
         require(batch is not None, "watch not enabled")
         now = self._now()
@@ -93,7 +99,7 @@ class Monitor:
         reopened = sorted(n for n in before if before[n] and not ready[n])
         available = sorted(n for n in before if not before[n] and ready[n])
         pending = set(prior["open"]) if prior else set()
-        return dict(number=prior["number"] + 1 if prior else 0,
+        batch = dict(number=prior["number"] + 1 if prior else 0,
                     previous=digest(encode(prior)) if prior else self.ledger.config,
                     config=self.ledger.config, clock=self.clock_id, tick=tick, sequence=len(events),
                     evidenceHead=events[-1]["hash"] if events else self.ledger.config,
@@ -103,6 +109,11 @@ class Monitor:
                     rechecked=names, reopened=reopened, becameReady=available,
                     open=sorted((pending | set(reopened)) - set(available)), ready=ready,
                     paths={n: _explain(views[n]) for n in names})
+        if self.ledger.manifest is not None:
+            batch["assessments"] = {n: {k: v for k, v in views[n].items() if k != "groups"} for n in names}
+            for cause in batch["causes"]:
+                cause.pop("reason", None)
+        return batch
 
     def _save(self, prior, events, tick, mode):
         batch = self._batch(prior, events, tick, mode)

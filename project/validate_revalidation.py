@@ -17,12 +17,13 @@ def main():
         parser.error("choose a fresh output directory")
     python = [sys.executable, "-X", "utf8", "-B"]
     print("Building evidence gate", flush=True)
-    run("lake", "build", "revalidate", "+AssuranceLean.Adequacy", "+AssuranceLean.AutomaticRevalidation")
+    run("lake", "build", "revalidate", "argument_review", "+AssuranceLean.Adequacy",
+        "+AssuranceLean.AutomaticRevalidation")
     prefix = Path(run("lake", "env", "lean", "--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name == "nt" else "lean")
     checker = lean.with_name("leanchecker" + lean.suffix)
     modules = ["AssuranceLean.Revalidation", "AssuranceLean.AutomaticRevalidation",
-               "RevalidationGate", "Tests.RevalidationControls"]
+               "AssuranceLean.Arguments", "ArgumentGate", "RevalidationGate", "Tests.RevalidationControls"]
     with TemporaryDirectory() as folder:
         env = dict(os.environ, LEAN_PATH=os.pathsep.join([folder, str(PROJECT / ".lake/build/lib/lean")]))
         target = Path(folder) / "Tests/RevalidationControls.olean"
@@ -35,6 +36,9 @@ def main():
     run(*python, "runtime/test_revalidation.py")
     run(*python, "runtime/test_automatic_revalidation.py")
     print(run(*python, "runtime/test_support_changes.py"), flush=True)
+    # The two signed histories each include repeated full native replay on Windows.
+    print(run(*python, "runtime/test_arguments.py", output.parent / (output.name + "-arguments.json"),
+              timeout=1500), flush=True)
     print("Replaying signed synthetic evidence", flush=True)
     print(run(*python, "runtime/demo_revalidation.py", output), flush=True)
     run(*python, "runtime/demo_revalidation.py", output, "--verify")

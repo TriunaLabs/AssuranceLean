@@ -58,6 +58,10 @@ Both hosts reported five batches per profile and exactly one mock insert per pro
 
 These digests identify captured bytes. Reruns may produce different files. The first proof draft failed elaboration. The checked version supplies the remaining group premise and the contradiction from the veto explicitly.
 
+## AL-01 follow-up
+
+The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to versioned arguments, scoped defeaters, separate review and action outcomes, bounded evidence decoding, quarantine and finite grounding. The frozen ledger describes the original checkout. The follow-up documents which obligations now have model proofs, which rely on executable checks and which remain open.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 
 from automatic_revalidation import Monitor, WATCH_SCHEMA, support_mask
+from evidence_wire import packet as parse_packet
 from documents import fields, label, nat, sha, validate_roots
 from records import digest, encode, require, verified_with_signer
 
@@ -17,6 +18,11 @@ ROLES = {"support": "ci", "observe": "service", "challenge": "issuer", "retire":
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS evidence_scope(
  scope TEXT PRIMARY KEY, config TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS evidence_manifest(
+ scope TEXT PRIMARY KEY REFERENCES evidence_scope(scope), body BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS evidence_quarantine(
+ scope TEXT PRIMARY KEY REFERENCES evidence_scope(scope), seq INTEGER NOT NULL,
+ head TEXT NOT NULL, reason TEXT NOT NULL, attempted TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS evidence_event(
  scope TEXT NOT NULL REFERENCES evidence_scope(scope), seq INTEGER NOT NULL,
  token TEXT NOT NULL, packet BLOB NOT NULL, previous TEXT NOT NULL, hash TEXT NOT NULL,
@@ -187,6 +193,8 @@ def evaluate(policy, events, cutoff, tick, names):
     """The trusted host expands pinned hard edges. Lean decides each nonempty AND/OR policy."""
     if not names:
         return {}
+    if hasattr(policy, "evaluate"):
+        return policy.evaluate(events, cutoff, tick, names)
     facts = [dict(pin=e["pin"], seq=e["seq"], kind=e["kind"], start=e["start"], expiry=e.get("expiry", 0))
              for e in events]
     groups = [[[p.wire() for p in group] for _, group in policy.paths[name]] for name in names]
@@ -213,24 +221,42 @@ class Ledger:
         self.db, self.policy = db, policy
         self.roots = json.loads(encode(roots))
         self.scope = digest(encode(asdict(policy.scope)))
-        self.engine = digest(GATE.read_bytes())
+        self.engine = digest(getattr(policy, "gate", GATE).read_bytes())
+        self.manifest = getattr(policy, "manifest", None)
         self.config = digest(encode([policy.sha256, self.roots, self.engine]))
         db.execute("PRAGMA foreign_keys=ON")
         if not readonly:
             db.executescript(SCHEMA + WATCH_SCHEMA)
             with db:
-                db.execute("INSERT OR IGNORE INTO evidence_scope VALUES(?,?)", (self.scope, self.config))
+                created = db.execute("INSERT OR IGNORE INTO evidence_scope VALUES(?,?)", (self.scope, self.config))
+                if created.rowcount and self.manifest is not None:
+                    db.execute("INSERT INTO evidence_manifest VALUES(?,?)", (self.scope, self.manifest))
         row = db.execute("SELECT config FROM evidence_scope WHERE scope=?", (self.scope,)).fetchone()
         require(row == (self.config,), "trust, policy or engine changed")
         self.monitor = Monitor(self, clock, clock_id)
 
-    def _events(self):
+    def quarantine(self):
+        if self.manifest is None:
+            return None
+        row = self.db.execute("SELECT seq,head,reason,attempted FROM evidence_quarantine WHERE scope=?",
+                              (self.scope,)).fetchone()
+        return dict(zip(("sequence", "head", "reason", "attempted"), row)) if row else None
+
+    def check_scope(self):
+        require(self.quarantine() is None, "scope quarantined")
+
+    def _events(self, *, historical=False):
+        if self.manifest is not None:
+            if not historical:
+                self.check_scope()
+            row = self.db.execute("SELECT body FROM evidence_manifest WHERE scope=?", (self.scope,)).fetchone()
+            require(row == (self.manifest,), "missing or altered argument manifest")
         events = []
         prior = self.config
         rows = self.db.execute("SELECT seq,token,packet,previous,hash FROM evidence_event WHERE scope=? ORDER BY seq",
                                (self.scope,))
         for seq, token, blob, previous, fingerprint in rows:
-            packet = json.loads(blob)
+            packet = parse_packet(blob) if self.manifest is not None else json.loads(blob)
             doc, pin = authenticate(packet, self.roots, self.policy.scope)
             require(seq == len(events) + 1 and token == doc["id"] and previous == prior and
                     fingerprint == digest(encode([prior, seq, packet])), "journal integrity failure")
@@ -258,13 +284,45 @@ class Ledger:
         events = self._events()
         return dict(scope=self.scope, sequence=len(events), head=events[-1]["hash"] if events else self.config)
 
+    def ingest(self, raw):
+        """The bytes entry point checks the outer envelope before JSON can discard duplicate keys."""
+        return self.append(parse_packet(raw))
+
+    def _collision(self, events, prior, packet, doc, pin):
+        if doc["kind"] == "support":
+            require(doc["role"] == ("service" if pin.source in self.policy.observers else "ci"),
+                    "unauthorized source role")
+        if prior and prior[1] != encode(packet):
+            return "conflicting event identity"
+        if self.policy.slots.get(pin.slot, pin) != pin:
+            return "pinned revision conflict"
+        for event in events:
+            other = decode_pin(event["pin"], self.policy.scope)
+            if other.slot == pin.slot and other != pin:
+                return "revision digest conflict"
+            if (other == pin and event["kind"] == doc["kind"] == "support"
+                    and any(event[k] != doc[k] for k in ("start", "expiry"))):
+                return "revision interval conflict"
+        return None
+
     def append(self, packet):
+        if self.manifest is not None:
+            packet = parse_packet(encode(packet))
         doc, pin = authenticate(packet, self.roots, self.policy.scope)
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             events = self._events()
             existing = self.db.execute("SELECT seq,packet FROM evidence_event WHERE scope=? AND token=?",
                                        (self.scope, doc["id"])).fetchone()
+            if self.manifest is not None:
+                reason = self._collision(events, existing, packet, doc, pin)
+                if reason:
+                    head = events[-1]["hash"] if events else self.config
+                    self.db.execute("INSERT INTO evidence_quarantine VALUES(?,?,?,?,?)",
+                                    (self.scope, len(events), head, reason, digest(encode(packet))))
+                    # A rejected packet must leave the fence durable after the caller sees the error.
+                    self.db.commit()
+                    raise ValueError("scope quarantined: " + reason)
             if existing:
                 require(existing[1] == encode(packet), "conflicting idempotency key")
                 return existing[0]
@@ -340,7 +398,7 @@ class Ledger:
         require(row is not None, "unknown receipt")
         data, fingerprint = row
         doc = json.loads(data)
-        events = self._events()
+        events = self._events(historical=True)
         nat(doc["sequence"])
         require(doc["sequence"] <= len(events) and digest(data) == fingerprint and doc["result"]["ready"] and
                 encode(self._receipt(doc["rule"], doc["tick"], events[:doc["sequence"]])) == data,

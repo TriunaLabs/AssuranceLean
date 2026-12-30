@@ -40,7 +40,7 @@ class MockReviewSink:
                     or now >= grant.until or grant.binding != binding(principal, payload, nonce, ticket)):
                 return False
             current = ledger._receipt(ticket["rule"], now, events)
-            if (ticket["tick"] > now or not current["result"]["ready"]
+            if (ticket["tick"] > now or not current["result"]["ready"] or current["result"].get("action") == "hold"
                     or encode(dict(current, tick=ticket["tick"])) != encode(ticket)):
                 return False
             # The nonce check and the effect are one SQLite operation.

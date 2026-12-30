@@ -1,9 +1,17 @@
 import AssuranceLean.AutomaticRevalidation
+import AssuranceLean.Arguments
 import AssuranceLean.Adequacy
 
 set_option warningAsError true
 open Assurance Assurance.Revalidation
 namespace RevalidationControls
+
+run_cmd
+  Lean.Elab.Command.liftTermElabM do
+    for name in [``Arguments.fires_iff, ``Arguments.supported_iff_route, ``Arguments.alternative,
+                 ``Arguments.veto, ``Arguments.review_needs_all, ``Arguments.finite_derivation,
+                 ``Arguments.seedless, ``Arguments.ready_grounded] do
+      Assurance.Language.auditAxioms name
 
 run_cmd
   Lean.Elab.Command.liftTermElabM do

@@ -78,6 +78,10 @@ The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to 
 
 [Enterprise invariants, deployment drift and Rust](project/ENTERPRISE.md) covers AL-05.1–3 for the two scoped review workflows. Lean checks the accounting, authorization, deployment and correspondence models. The host compares an offline Rust binary with the model and exercises signed plan and observation checks. The provider fixtures are synthetic. Live provider coverage and distributed recovery remain open.
 
+## AL-06 follow-up
+
+[CodeGuard](project/CODEGUARD.md) provides scoped evidence for AL-06.1–3 and AC-11. The two profiles exercise signed Git scope, test integrity, synthetic billing challenges, dependency fences and diagnostic withdrawal. Original Slop and CodeGuard prototype integration, external scanner qualification and a protected production merge adapter remain open.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

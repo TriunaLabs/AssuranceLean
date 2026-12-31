@@ -1,0 +1,17 @@
+{
+  "files": {
+    "AssuranceRuntime/CodeGuard.lean": "4d30c6decfe81f9b474360db1a9749d3887c239a296f93f4fa1a2149d5526420",
+    "CodeGuardGate.lean": "d951a2e88b2db41260a52d631aba7ad4d319df0abc299a34bfd009c186ee5ab9",
+    "Tests/CodeGuardControls.lean": "986ba517bb18003b0b990b4aae958333d79cf3a3c0e21e1a4042fd0e854b59ca",
+    "codeguard-vscode/extension.js": "e61607c8c615b0a9cde532e42289ebf91a42bcff54650353e678d85bc4de4ebc",
+    "codeguard-vscode/package.json": "d0ab5cdd6b5a22c59acc49fa552782af5e8b13ab19e733e85493351af5ec0bb6",
+    "codeguard-vscode/test.js": "93be63604f0bb592abbcdd2f94e227a94747310aef6b270230f92f94c07c3982",
+    "codeguard-vscode/view.js": "0e780c9284271558ddd79935d990f7964dc9563a90e6ad38100c5930fdecd86b",
+    "runtime/codeguard.py": "cecabaa0d7ec934560ddff0487449867bf00abf4f377cfb751dac5b4a9504178",
+    "runtime/guarded_review.py": "cf69a8fe8ebf4bc4cb77c4877f578dc362b4e1072b5f69def2c6a230959a858e",
+    "runtime/quality_worker.py": "5c3f79b76d3e118a7c166240e44e753d722cae3af42477a9f8585adbd9daf3fd",
+    "runtime/test_codeguard.py": "324e4d203030e973f51d2f78af0a946db616238e5ba25b86e7267e47c279a45a",
+    "validate_codeguard.py": "18ff48d8af245cdf04d1758c50b22b9e66e52015db211ecb5469a0c667efc262"
+  },
+  "schema": "codeguard-baseline/1"
+}

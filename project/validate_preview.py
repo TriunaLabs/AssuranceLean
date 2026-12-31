@@ -38,6 +38,8 @@ def main():
                               "--replay", str(ROOT / "evidence" / "guarded-staging.jsonl")]),
         ("enterprise", python + ["validate_enterprise.py", str(output / "enterprise"),
                                  "--source", str(output / "countermodels")]),
+        ("codeguard", python + ["validate_codeguard.py", str(output / "codeguard"),
+                                "--source", str(output / "countermodels")]),
         ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("minimum-evidence", python + ["validate_minimum_evidence.py", str(output / "minimum-evidence")]),
         ("obligations", python + ["validate_obligations.py", str(output / "obligations")]),
@@ -71,6 +73,11 @@ def main():
             raise SystemExit(f"{name} failed. See {output / (name + '.log')}")
 
     native = read(output / "native.json")
+    same = read(output / "codeguard" / "validation.json") == read(ROOT / "evidence/codeguard.json")
+    results["publishedCodeGuard"] = "PASS" if same else "FAIL"
+    if not same:
+        save()
+        raise SystemExit("CodeGuard replay differs from the published evidence")
     summary["nativeChecksPassed"] = sum(item["status"] == "PASS" for item in native)
     summary["calibration"] = read(output / "history" / "summary.json")
     matches = summary["calibration"] == read(ROOT / "evidence" / "case-history.json")

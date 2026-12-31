@@ -22,6 +22,7 @@ import AssuranceLean.Selective
 import AssuranceRuntime.GuardedReview
 import AssuranceLib.Enterprise
 import AssuranceLean.Rust
+import AssuranceRuntime.CodeGuard
 import AssuranceLean.Resolution
 import AssuranceLean.MinimumEvidence
 import AssuranceLean.Obligations

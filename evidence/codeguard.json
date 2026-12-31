@@ -1,0 +1,48 @@
+{
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "kernelChecked": [
+    "AssuranceRuntime.CodeGuard",
+    "Tests.CodeGuardControls"
+  ],
+  "profiles": {
+    "prior-use": {
+      "witness": {
+        "authorized": true,
+        "current": true,
+        "observed": false,
+        "sameTenant": true,
+        "used": false
+      },
+      "decision": "COUNTEREXAMPLE",
+      "corrected": null,
+      "effects": 1,
+      "stale": "STALE_SNAPSHOT",
+      "tools": {
+        "node-syntax": "complete",
+        "python-integrity": "complete",
+        "billing-replay": "complete"
+      }
+    },
+    "research": {
+      "witness": {
+        "authorized": false,
+        "current": true,
+        "observed": true,
+        "sameTenant": true,
+        "used": false
+      },
+      "decision": "COUNTEREXAMPLE",
+      "corrected": null,
+      "effects": 1,
+      "stale": "STALE_SNAPSHOT",
+      "tools": {
+        "node-syntax": "complete",
+        "python-integrity": "complete",
+        "billing-replay": "complete"
+      }
+    }
+  },
+  "gateComparisons": 512,
+  "candidateExecution": false,
+  "liveMerge": false
+}

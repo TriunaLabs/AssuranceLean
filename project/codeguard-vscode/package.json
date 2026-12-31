@@ -1,0 +1,31 @@
+{
+  "name": "assurancelean-review",
+  "version": "0.1.0",
+  "displayName": "AssuranceLean CodeGuard Review",
+  "description": "Read-only inspection of local CodeGuard evidence.",
+  "publisher": "assurancelean",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onView:assuranceleanReview",
+    "onCommand:assurancelean.loadReview"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "assurancelean.loadReview",
+        "title": "CodeGuard: Load Advisory Report"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "assuranceleanReview",
+          "name": "CodeGuard Review"
+        }
+      ]
+    }
+  }
+}

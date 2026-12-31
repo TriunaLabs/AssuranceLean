@@ -82,6 +82,13 @@ The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to 
 
 [CodeGuard](project/CODEGUARD.md) provides scoped evidence for AL-06.1–3 and AC-11. The two profiles exercise signed Git scope, test integrity, synthetic billing challenges, dependency fences and diagnostic withdrawal. Original Slop and CodeGuard prototype integration, external scanner qualification and a protected production merge adapter remain open.
 
+## AL-07 through AL-15 follow-up
+
+The [paired replay](CONTROLS.md) extends the host and Lean controls through AL-15.
+The [current audit](GAP-AUDIT.md) supersedes the original sequencing advice below.
+The historical crosswalk stays unchanged. External provider enforcement, inherited experiment
+parity, owner acceptance, current desktop integration and product qualification remain open.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

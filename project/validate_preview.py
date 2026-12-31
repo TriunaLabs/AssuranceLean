@@ -23,6 +23,7 @@ def main():
     checks = [
         ("baseline", python + ["check_baseline.py"]),
         ("baseline-controls", python + ["test_baseline.py"]),
+        ("gap-audit", python + ["check_audit.py"]),
         ("native", python + ["test.py", "--results", str(output / "native.json")]),
         ("language-example", ["lake", "env", "lean", "../docs/LanguageWalkthrough.lean"]),
         ("joint-requirements", ["lake", "env", "lean", "../docs/JointRequirements.lean"]),
@@ -40,6 +41,8 @@ def main():
                                  "--source", str(output / "countermodels")]),
         ("codeguard", python + ["validate_codeguard.py", str(output / "codeguard"),
                                 "--source", str(output / "countermodels")]),
+        ("context", python + ["validate_context.py", str(output / "context"),
+                              "--source", str(output / "countermodels")]),
         ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("minimum-evidence", python + ["validate_minimum_evidence.py", str(output / "minimum-evidence")]),
         ("obligations", python + ["validate_obligations.py", str(output / "obligations")]),

@@ -76,6 +76,11 @@ def main():
             raise SystemExit(f"{name} failed. See {output / (name + '.log')}")
 
     native = read(output / "native.json")
+    same = read(output / "context" / "completeness.json") == read(ROOT / "evidence/completeness.json")
+    results["publishedCompleteness"] = "PASS" if same else "FAIL"
+    if not same:
+        save()
+        raise SystemExit("Completeness replay differs from the published evidence")
     same = read(output / "codeguard" / "validation.json") == read(ROOT / "evidence/codeguard.json")
     results["publishedCodeGuard"] = "PASS" if same else "FAIL"
     if not same:

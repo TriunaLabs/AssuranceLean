@@ -17,11 +17,15 @@ run_cmd
               ``Assurance.Research.observedAgreementProof, ``Assurance.Research.difference_impossible,
               ``Assurance.Research.gated, ``Assurance.Research.distinct_worlds, ``Assurance.Research.attribution,
               ``Assurance.Patent.all_times, ``Assurance.Patent.no_times, ``Assurance.Legal.timestamp_only,
-              ``Assurance.PaymentRetry.never_stage_twice, ``Assurance.PaymentRetry.exact_replay] do
+              ``Assurance.PaymentRetry.never_stage_twice, ``Assurance.PaymentRetry.exact_replay,
+              ``Assurance.Completeness.complete_iff, ``Assurance.Completeness.required_witness,
+              ``Assurance.Completeness.omitted, ``Assurance.Completeness.no_reuse,
+              ``Assurance.Completeness.all_usable, ``prior_use_complete,
+              ``Assurance.Research.research_complete, ``Assurance.Research.submission_checked] do
       Assurance.Language.auditAxioms n
 
 #guard !unanimous []
-#guard !single ⟨["A","B"], [["A"],["B"]], 1, 2, 3, [true], false⟩
+#guard !single ⟨["A","B"], [["A"],["B"]], 1, 2, 3, "", [], false⟩
 #guard !protectedProfile ⟨true, ["one"], [⟨["one"], true⟩]⟩
 #guard protectedProfile ⟨true, ["one","two"], [⟨["one","two"], true⟩]⟩
 #guard (unionTicks [⟨1,4⟩,⟨3,6⟩] ⟨2,7⟩).length == 4

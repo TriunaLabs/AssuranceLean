@@ -37,6 +37,10 @@ Stop the session and replay from verified inputs for rollback. No existing store
 Add `import AssuranceLean.EvidenceProfiles` to a domain-specific Lean file to load the RS-01 trace.
 The standard umbrella keeps its original requirement inventory.
 
+The [evidence completeness walkthrough](project/COMPLETENESS.md) describes the six research
+premises and seven prior-use facts that Lean requires. See **completeness.json** for individual
+omissions, rejected shortcuts and positive controls from the compiled interface and host.
+
 ## What the checks cover
 
 | Work | Checked behavior | Trust boundary |

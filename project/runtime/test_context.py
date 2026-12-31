@@ -320,8 +320,10 @@ class Run(unittest.TestCase):
             self.assertEqual(peer.execute("SELECT count(*) FROM payment_intent").fetchone()[0],1)
         finally:
             peer.close()
-        claim = dict(citation="source@1",approvedCitation="source@1",subject="A",cohort="A",
-                     premises=[True],mapped=True,qualifiers=True,policy=1,current=1,benchmark=True,training=False)
+        citation = pin("source@1")
+        claim = dict(citation=citation,approvedCitation=citation,subject="A",cohort="A",
+                     premises=[dict(kind=k,scope=citation,digest=pin(k),supported=True) for k in p.PREMISES],
+                     mapped=True,qualifiers=True,policy=1,current=1,benchmark=True,training=False)
         edits = [dict(citation="source@2"),dict(subject="B"),dict(premises=[]),dict(premises=[True,False]),
                  dict(mapped=False),dict(qualifiers=False),dict(current=2),dict(training=True)]
         self.assertEqual(check("assertion",[claim]+[dict(claim,**x) for x in edits]),[True]+[False]*len(edits))
@@ -340,6 +342,12 @@ class Run(unittest.TestCase):
             r = dict(row,**edit)
             return p.calculation(data,r,pin(r))
         self.assertEqual(calculate()["arithmetic"],"established")
+        self.assertFalse(calculate()["ready"])
+        records = [dict(kind=k,scope=pin(row),data=("reviewed "+k).encode()) for k in p.PREMISES]
+        evidence = {p.exhibit_pin(**w) for w in records}
+        accepted = p.calculation(data,row,pin(row),premises=records,admissions=evidence,
+                                 qualifiers=True,policy=1,current=1)
+        self.assertTrue(accepted["ready"])
         self.assertEqual(calculate()["replicated"],"unknown")
         self.assertFalse(calculate()["training"])
         self.assertEqual(calculate(percent="24.99")["arithmetic"],"refuted")
@@ -356,16 +364,19 @@ class Run(unittest.TestCase):
         grant = pin([profile,"reviewer",chain])
         self.assertTrue(p.export(chain,profile,"reviewer",grant)["redacted"])
         self.assertRaises(ValueError,p.export,chain[::-1],profile,"reviewer",grant)
-        facts = dict.fromkeys(p.FACTS,True)
-        def chart(period=(1,4),f=facts,adverse=None,refs=None):
-            return p.dossier(["A"],["B"],refs or [["A"],["B"]],period,4,f,adverse or [])
+        def chart(period=(1,4),f=p.FACTS,adverse=None,refs=None):
+            subject = "site-1/build-42/operation-8"
+            scope = p.prior_scope(subject,["A"],["B"],period,4)
+            facts = [dict(kind=k,scope=scope,data=("exhibit "+k).encode()) for k in f]
+            return p.dossier(["A"],["B"],refs or [["A"],["B"]],period,4,facts,adverse or [],
+                             subject=subject,admissions={p.exhibit_pin(**w) for w in facts})
         self.assertTrue(chart()["ready"])
         self.assertFalse(chart()["single"])
         self.assertTrue(chart(refs=[["B","A"]])["single"])
-        self.assertFalse(chart(f={})["ready"])
+        self.assertFalse(chart(f=[])["ready"])
         self.assertFalse(chart(adverse=["objection"])["ready"])
         for k in p.FACTS:
-            self.assertEqual(chart(f=dict(facts,**{k:False}))["missing"],[k])
+            self.assertEqual(chart(f=[i for i in p.FACTS if i!=k])["missing"],[k])
         self.assertEqual(chart((3,6))["timing"],"indeterminate")
         self.assertEqual(chart((6,7))["timing"],"outside")
         self.assertEqual(chart()["action"],"hold")
@@ -376,7 +387,7 @@ class Run(unittest.TestCase):
         self.assertEqual(motion["samples"],[True,False,False,False])
         for k in cfg:
             self.assertFalse(p.trace(pin(cfg),dict(cfg,**{k:"new"}),[cmd])["samples"][0])
-        return dict(dossier=chart(),research=calculate(),motion=motion,invoiceCases=2187,unionCases=len(cases))
+        return dict(dossier=chart(),research=accepted,motion=motion,invoiceCases=2187,unionCases=len(cases))
 
 if __name__=="__main__":
     fixtures.SOURCE = Path(sys.argv[1])

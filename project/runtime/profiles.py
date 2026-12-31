@@ -5,7 +5,9 @@ from continuation import pin, one, check, Session
 from records import digest, require
 from documents import fields, nat, label
 
+# Fixture vocabulary only. Completeness and missing categories come from the compiled checker.
 FACTS = ("requirements","source","build","deployment","execution","transaction","observation")
+PREMISES = ("population","method","patient-result","mapping","coverage","review")
 CHECKS = ("document","extraction","amount","recipient","policy","review","release")
 
 
@@ -28,7 +30,30 @@ def payment(db, scope, key, recipient, amount, approved):
         return status
 
 
-def calculation(source, row, approved):
+def exhibit_pin(kind, scope, data):
+    """Pin the reviewed role and claim together with the actual exhibit bytes."""
+    label(kind)
+    label(scope)
+    require(type(data) is bytes and data, "empty exhibit")
+    return pin([kind,scope,digest(data)])
+
+
+def witnesses(records, admissions):
+    """The trusted reviewer supplies current pins separately from the submission.
+    Never infer a missing role or collapse duplicates into a dictionary."""
+    require(type(records) in (tuple,list) and len(records) <= 64, "invalid evidence list")
+    require(type(admissions) in (set,frozenset), "expected admitted exhibit pins")
+    rows = []
+    for item in records:
+        fields(item,"kind","scope","data")
+        approval = exhibit_pin(**item)
+        rows.append(dict(kind=item["kind"],scope=item["scope"],digest=digest(item["data"]),
+                         supported=approval in admissions))
+    return rows
+
+
+def calculation(source, row, approved, *, premises=(), admissions=frozenset(), qualifiers=False,
+                policy=None, current=None):
     fields(row,"doi","revision","bytes","locator","events","total","percent","unit","cohort","subject")
     for k in ("events","total","revision"):
         nat(row[k])
@@ -39,10 +64,17 @@ def calculation(source, row, approved):
     query = dict(events=row["events"], total=row["total"], numerator=number.numerator,
                  denominator=number.denominator, units=row["unit"]=="percent",
                  cohort=row["cohort"]==row["subject"], mapped=approved==pin(row))
-    result = one("research",query)
-    return dict(work=row["doi"].lower().removeprefix("https://doi.org/").removeprefix("doi:"),
-                revision=pin(row), arithmetic=result, replicated="unknown", generalizes="unknown",
-                training=False)
+    require(type(qualifiers) is bool and type(source) is bytes and source, "invalid observation")
+    for revision in (policy,current):
+        if revision is not None:
+            nat(revision)
+    claim = dict(citation=pin(row),approvedCitation=approved,subject=row["subject"],cohort=row["cohort"],
+                 premises=witnesses(premises,admissions),mapped=query["mapped"],qualifiers=qualifiers,
+                 policy=policy,current=current,benchmark=True,training=False)
+    result = one("research",dict(claim=claim,calculation=query))
+    require("error" not in result, "invalid research submission")
+    return dict(result,work=row["doi"].lower().removeprefix("https://doi.org/").removeprefix("doi:"),
+                revision=pin(row),replicated="unknown",generalizes="unknown",training=False,action="hold")
 
 
 def exhibit(chain, scope, data, role, previous):
@@ -58,14 +90,21 @@ def export(chain, scope, recipient, accepted):
     return dict(scope=scope,receiver=recipient,original=pin(chain),count=len(chain),redacted=True)
 
 
-def dossier(parent, child, references, period, cutoff, facts, adverse):
+def prior_scope(subject, parent, child, period, cutoff):
+    label(subject)
+    require(subject.strip(), "empty prior-use subject")
+    return pin(["prior-use/1",subject,parent,child,period,cutoff])
+
+
+def dossier(parent, child, references, period, cutoff, facts, adverse, *, subject, admissions):
     keys = list(dict.fromkeys([*parent,*child]))
-    require(keys and all(type(k) is str and k for k in keys) and set(facts)<=set(FACTS), "claim mapping")
-    missing = [k for k in FACTS if facts.get(k) is not True]
+    require(keys and all(type(k) is str and k.strip() for k in keys), "claim mapping")
+    scope = prior_scope(subject,parent,child,period,cutoff)
     row = dict(limitations=keys,references=references,earliest=period[0],latest=period[1],
-               cutoff=cutoff,facts=[k not in missing for k in FACTS],conflicted=bool(adverse))
+               cutoff=cutoff,scope=scope,facts=witnesses(facts,admissions),conflicted=bool(adverse))
     result = one("dossier",row)
-    result.update(missing=missing, adverse=adverse, chart=[[k for k in keys if k not in r] for r in references],
+    require("error" not in result, "invalid prior-use submission")
+    result.update(adverse=adverse, chart=[[k for k in keys if k not in r] for r in references],
                   reviewerRequired=True, action="hold")
     return result
 

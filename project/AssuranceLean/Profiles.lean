@@ -1,4 +1,4 @@
-import Lean.Data.Json
+import AssuranceLean.Completeness
 set_option warningAsError true
 namespace Assurance.Profiles
 open Lean
@@ -37,7 +37,8 @@ structure Dossier where
   earliest : Nat
   latest : Nat
   cutoff : Nat
-  facts : List Bool
+  scope : String
+  facts : List Completeness.Witness
   conflicted : Bool
   deriving FromJson
 
@@ -53,13 +54,23 @@ def timing (d : Dossier) : String :=
   else if d.earliest > d.cutoff then "outside" else "indeterminate"
 
 def packet (d : Dossier) : Bool :=
-  timing d == "within" && !d.facts.isEmpty && d.facts.all id && !d.conflicted
+  timing d == "within" && !d.limitations.isEmpty &&
+  d.limitations.all (fun k => !k.trimAscii.isEmpty) && !d.conflicted &&
+  Completeness.complete .priorUse d.scope d.facts
 
 theorem supported {d : Dossier} (h : packet d = true) :
     d.earliest ≤ d.latest ∧ d.latest ≤ d.cutoff ∧ d.conflicted = false ∧
-    d.facts ≠ [] ∧ ∀ b ∈ d.facts, b = true := by
+    d.limitations ≠ [] ∧ Completeness.complete .priorUse d.scope d.facts = true := by
   simp [packet, timing] at h
   grind
+
+theorem prior_use_complete {d : Dossier} (h : packet d = true) :
+    d.facts.length = 7 ∧ ∀ k ∈ Completeness.required .priorUse,
+      ∃ w ∈ d.facts, w.kind = k ∧ w.scope = d.scope ∧
+        Completeness.isPin w.digest = true ∧ w.supported = true := by
+  have ok := (supported h).2.2.2.2
+  exact ⟨((Completeness.complete_iff ..).mp ok).2.1,
+         fun _ hk => Completeness.required_witness ok hk⟩
 
 def remove (held approved : Bool) := !held && approved
 

@@ -62,29 +62,60 @@ structure Assertion where
   approvedCitation : String
   subject : String
   cohort : String
-  premises : List Bool
+  premises : List Completeness.Witness
   mapped : Bool
   qualifiers : Bool
-  policy : Nat
-  current : Nat
+  policy : Option Nat
+  current : Option Nat
   benchmark : Bool
   training : Bool
   deriving Lean.FromJson
 
 def permitted (a : Assertion) :=
   a.citation == a.approvedCitation && !a.citation.isEmpty && a.subject == a.cohort &&
-  !a.subject.isEmpty && !a.premises.isEmpty && a.premises.all id && a.mapped &&
-  a.qualifiers && a.policy == a.current && !(a.training && a.benchmark)
+  !a.subject.trimAscii.isEmpty && Completeness.complete .research a.citation a.premises && a.mapped &&
+  a.qualifiers && a.policy.isSome && a.policy == a.current && !(a.training && a.benchmark)
 
 theorem gated (a : Assertion) (h : permitted a = true) :
-    a.citation = a.approvedCitation ∧ a.subject = a.cohort ∧ (∀ p ∈ a.premises, p = true) ∧
-    a.mapped = true ∧ a.qualifiers = true ∧ a.policy = a.current ∧
+    a.citation = a.approvedCitation ∧ a.subject = a.cohort ∧
+    Completeness.complete .research a.citation a.premises = true ∧
+    a.mapped = true ∧ a.qualifiers = true ∧ a.policy.isSome = true ∧ a.policy = a.current ∧
     (a.benchmark = true → a.training = false) := by
   simp [permitted] at h
   grind
 
-theorem distinct_worlds : ∃ x y : Nat × Bool, x.1 = y.1 ∧ x.2 ≠ y.2 :=
-  ⟨(25,true),(25,false),rfl,by decide⟩
+theorem research_complete {a : Assertion} (h : permitted a = true) :
+    a.premises.length = 6 ∧ ∀ k ∈ Completeness.required .research,
+      ∃ w ∈ a.premises, w.kind = k ∧ w.scope = a.citation ∧
+        Completeness.isPin w.digest = true ∧ w.supported = true := by
+  have ok := (gated a h).2.2.1
+  exact ⟨((Completeness.complete_iff ..).mp ok).2.1,
+         fun _ hk => Completeness.required_witness ok hk⟩
+
+structure Submission where
+  claim : Assertion
+  calculation : Profiles.Research
+  deriving Lean.FromJson
+
+def ready (s : Submission) :=
+  permitted s.claim && Profiles.arithmetic s.calculation == "established"
+
+theorem submission_checked {s : Submission} (h : ready s = true) :
+    Completeness.complete .research s.claim.citation s.claim.premises = true ∧
+    Profiles.arithmetic s.calculation = "established" := by
+  simp [ready] at h
+  exact ⟨(gated _ h.1).2.2.1, h.2⟩
+
+/-- Agreement on the calculation leaves the independent replication record undetermined. -/
+structure Study where
+  calculation : Profiles.Research
+  replication : Option String
+
+theorem distinct_worlds : ∃ x y : Study,
+    x.calculation = y.calculation ∧ Profiles.arithmetic x.calculation = "established" ∧
+    x.replication = none ∧ y.replication ≠ none := by
+  let r : Profiles.Research := ⟨1,4,1,4,true,true,true⟩
+  exact ⟨⟨r,none⟩, ⟨r,some "independent-run"⟩, rfl, by decide, rfl, by decide⟩
 
 inductive Edge where | support | attribution
   deriving DecidableEq

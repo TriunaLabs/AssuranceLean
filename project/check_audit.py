@@ -6,6 +6,7 @@ from check_baseline import ROOT, inventory
 
 # Each entry names a bounded witness and what it still cannot establish.
 AREAS = {
+ "completeness":("project/AssuranceLean/Completeness.lean","Authenticate source exhibits and independent review"),
  "capsule":("project/runtime/curriculum_replay.py","Finite reuse only. Composition and independently measured transfer remain open"),
  "base":("BASELINE.md","Owner review and an accepted project contract"),
  "ledger":("project/runtime/test_arguments.py","General policies, migration and new authority roots"),
@@ -53,7 +54,9 @@ NOTES = {
     "AL-GEN-023":"Check new typed transforms and learner-authored schemas outside the fixed grammar",
     "RS-03":"Add per-thousand scaling and qualify display rounding",
     "RS-04":"Bind decimal scale to parsed source precision and estimator",
-    "RS-07":"Resolve actual citations, providers and freshness at point of use",
+    "RS-06":"Equal typed calculations allow distinct replication records. Authenticate independent replication separately",
+    "RS-07":"Six named premises checked for the direct result. Verify external citations and freshness at point of use",
+    "PU-02":"Seven named facts checked for the modeled route. Verify real exhibit provenance and role assignments",
     "RS-08":"Expand exact observer trace to a full external premises ledger",
     "RS-09":"Full graph reachability and independent impact traversal",
     "AL-11.1":"Formal schemas and calibrated questions cover a finite Boolean family",
@@ -87,11 +90,13 @@ NOTES = {
 
 
 def area(k):
+    if k in {"RS-07","PU-02"}:
+        return "completeness"
     if k=="AL-GEN-002":
         return "proof"
     if k in {"AL-GEN-013","AL-GEN-014","AL-GEN-016","AL-GEN-020","AL-GEN-023"}:
         return "capsule"
-    if k in {"RS-01","RS-04","RS-06","RS-07","RS-08","RS-09","LG-02","PU-01"}:
+    if k in {"RS-01","RS-04","RS-06","RS-08","RS-09","LG-02","PU-01"}:
         return "research"
     if k in {"LG-01","LG-03","PU-03","AL-12.2"}:
         return "study"

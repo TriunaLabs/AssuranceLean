@@ -1,0 +1,154 @@
+{
+  "research": {
+    "compiled": {
+      "required": [
+        "population",
+        "method",
+        "patient-result",
+        "mapping",
+        "coverage",
+        "review"
+      ],
+      "ternaryCases": 729,
+      "eligible": 1,
+      "rejected": 728,
+      "malformedOrSubstituted": 53,
+      "otherGates": 12,
+      "reordered": true
+    },
+    "host": {
+      "omissions": {
+        "population": [
+          "population"
+        ],
+        "method": [
+          "method"
+        ],
+        "patient-result": [
+          "patient-result"
+        ],
+        "mapping": [
+          "mapping"
+        ],
+        "coverage": [
+          "coverage"
+        ],
+        "review": [
+          "review"
+        ]
+      },
+      "shortcut": {
+        "arithmetic": "established",
+        "complete": false,
+        "missing": [
+          "population",
+          "method",
+          "patient-result",
+          "mapping",
+          "coverage",
+          "review"
+        ],
+        "ready": false,
+        "work": "10.test/example",
+        "revision": "a4948b415dcd14dbc691d239f36d0f938b7f15af42f2b2d393bf36e55cf96221",
+        "replicated": "unknown",
+        "generalizes": "unknown",
+        "training": false,
+        "action": "hold"
+      },
+      "complete": {
+        "arithmetic": "established",
+        "complete": true,
+        "missing": [],
+        "ready": true,
+        "work": "10.test/example",
+        "revision": "a4948b415dcd14dbc691d239f36d0f938b7f15af42f2b2d393bf36e55cf96221",
+        "replicated": "unknown",
+        "generalizes": "unknown",
+        "training": false,
+        "action": "hold"
+      }
+    }
+  },
+  "prior-use": {
+    "compiled": {
+      "required": [
+        "requirements",
+        "source",
+        "build",
+        "deployment",
+        "execution",
+        "transaction",
+        "observation"
+      ],
+      "ternaryCases": 2187,
+      "eligible": 1,
+      "rejected": 2186,
+      "malformedOrSubstituted": 61,
+      "otherGates": 4,
+      "reordered": true
+    },
+    "host": {
+      "omissions": {
+        "requirements": [
+          "requirements"
+        ],
+        "source": [
+          "source"
+        ],
+        "build": [
+          "build"
+        ],
+        "deployment": [
+          "deployment"
+        ],
+        "execution": [
+          "execution"
+        ],
+        "transaction": [
+          "transaction"
+        ],
+        "observation": [
+          "observation"
+        ]
+      },
+      "shortcut": {
+        "complete": false,
+        "missing": [
+          "requirements",
+          "source",
+          "build",
+          "deployment",
+          "transaction",
+          "observation"
+        ],
+        "ready": false,
+        "single": false,
+        "timing": "within",
+        "adverse": [],
+        "chart": [
+          [
+            "B"
+          ]
+        ],
+        "reviewerRequired": true,
+        "action": "hold"
+      },
+      "complete": {
+        "complete": true,
+        "missing": [],
+        "ready": true,
+        "single": false,
+        "timing": "within",
+        "adverse": [],
+        "chart": [
+          [
+            "B"
+          ]
+        ],
+        "reviewerRequired": true,
+        "action": "hold"
+      }
+    }
+  }
+}

@@ -8,6 +8,23 @@ def batch {α β : Type} [FromJson α] [ToJson β] (input : Json) (fn : α → �
   let rows : Array α ← fromJson? input
   return toJson (rows.map fn)
 
+/-- Reject malformed rows (including legacy Boolean vectors) individually.
+    A missing field must not turn into a default positive or hide neighboring results. -/
+def reviewBatch {α : Type} [FromJson α] (input fallback : Json) (fn : α → Json) :
+    Except String Json := do
+  let rows ← input.getArr?
+  return .arr (rows.map fun row => match fromJson? row with
+    | .ok value => fn value
+    | .error _ => fallback)
+
+def malformed : Json := Json.mkObj [
+  ("ready", toJson false), ("complete", toJson false), ("error", toJson "invalid-evidence")]
+
+def evidenceFields (p : Assurance.Completeness.Profile) (scope : String)
+    (ws : List Assurance.Completeness.Witness) : List (String × Json) :=
+  [("complete", toJson (Assurance.Completeness.complete p scope ws)),
+   ("missing", toJson (Assurance.Completeness.missing p scope ws))]
+
 def runQuery (mode : String) (input : Json) : Except String Json :=
   match mode with
   | "derive" => batch input (fun (p : Label × Label) => combine p.1 p.2)
@@ -22,15 +39,19 @@ def runQuery (mode : String) (input : Json) : Except String Json :=
       ("exam", toJson (minima (separates c) c.questions)),
       ("survivors", toJson (decode c c.questions))])
   | "counterexample" => batch input counterexample
-  | "research" => batch input arithmetic
-  | "assertion" => batch input Assurance.Research.permitted
+  | "research" => reviewBatch input malformed fun (s : Assurance.Research.Submission) =>
+      Json.mkObj ([("arithmetic", toJson (arithmetic s.calculation)),
+        ("ready", toJson (Assurance.Research.ready s))] ++
+        evidenceFields .research s.claim.citation s.claim.premises)
+  | "assertion" => reviewBatch input (toJson false) (toJson ∘ Assurance.Research.permitted)
   | "cutoff" => batch input (fun (p : (Nat × Nat) × (Nat × Nat)) =>
       Assurance.Patent.interval p.1.1 p.1.2 p.2.1 p.2.2)
   | "support" => batch input (fun (xs : List Bool) =>
       Assurance.Research.carries (xs.map fun b => if b then .support else .attribution))
   | "union" => batch input (fun (p : Nat × Nat × Nat) => feasibleUnion p.1 p.2.1 p.2.2)
-  | "dossier" => batch input (fun d => Json.mkObj [
-      ("single", toJson (single d)), ("timing", toJson (timing d)), ("ready", toJson (packet d))])
+  | "dossier" => reviewBatch input malformed fun (d : Dossier) =>
+      Json.mkObj ([("single", toJson (single d)), ("timing", toJson (timing d)),
+        ("ready", toJson (packet d))] ++ evidenceFields .priorUse d.scope d.facts)
   | "invoice" => batch input invoice
   | "payment" => batch input Assurance.PaymentRetry.decideRetry
   | "motion" => batch input matched

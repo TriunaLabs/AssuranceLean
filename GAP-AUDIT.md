@@ -228,8 +228,8 @@ Classification is an engineering assessment, not an automated proof of satisfact
 | RS-03 | P1 | Use exact scaled comparisons with positive totals | partial | [study](project/runtime/profiles.py) | Add per-thousand scaling and qualify display rounding |
 | RS-04 | P1 | Prove decimal interval and impossible difference cases | partial | [research](project/AssuranceLean/EvidenceProfiles.lean) | Bind decimal scale to parsed source precision and estimator |
 | RS-05 | P1 | Require exact subject and cohort commitments | partial | [study](project/runtime/profiles.py) | Source mapping, wider estimators and independent replication |
-| RS-06 | P1 | Exhibit arithmetic agreement without replication | bounded | [research](project/AssuranceLean/EvidenceProfiles.lean) | Reviewed inputs, boundary evidence and real source correspondence |
-| RS-07 | P1 | Enforce citation mapping and typed prerequisites | partial | [research](project/AssuranceLean/EvidenceProfiles.lean) | Resolve actual citations, providers and freshness at point of use |
+| RS-06 | P1 | Exhibit arithmetic agreement without replication | bounded | [research](project/AssuranceLean/EvidenceProfiles.lean) | Equal typed calculations allow distinct replication records. Authenticate independent replication separately |
+| RS-07 | P1 | Enforce citation mapping and typed prerequisites | partial | [completeness](project/AssuranceLean/Completeness.lean) | Six named premises checked for the direct result. Verify external citations and freshness at point of use |
 | RS-08 | P1 | Trace observer declarations to exact guarantees | partial | [research](project/AssuranceLean/EvidenceProfiles.lean) | Expand exact observer trace to a full external premises ledger |
 | RS-09 | P1 | Prove attribution edges cannot supply evidence | partial | [research](project/AssuranceLean/EvidenceProfiles.lean) | Full graph reachability and independent impact traversal |
 | LG-01 | P1 | Check custody predecessor and scoped role | bounded | [study](project/runtime/profiles.py) | Source mapping, wider estimators and independent replication |
@@ -238,7 +238,7 @@ Classification is an engineering assessment, not an automated proof of satisfact
 | PA-01 | P1 | Require a single coherent limitation witness | partial | [chart](project/AssuranceLean/Profiles.lean) | Reviewed mappings, custody attestation and human disposition |
 | PA-02 | P1 | Retain parent limitations and reject mosaics | bounded | [chart](project/AssuranceLean/Profiles.lean) | Reviewed mappings, custody attestation and human disposition |
 | PU-01 | P1 | Compare uncertain cutoff and use intervals | bounded | [research](project/AssuranceLean/EvidenceProfiles.lean) | Reviewed inputs, boundary evidence and real source correspondence |
-| PU-02 | P1 | Require all selected route facts beyond timing | bounded | [chart](project/AssuranceLean/Profiles.lean) | Reviewed mappings, custody attestation and human disposition |
+| PU-02 | P1 | Require all selected route facts beyond timing | bounded | [completeness](project/AssuranceLean/Completeness.lean) | Seven named facts checked for the modeled route. Verify real exhibit provenance and role assignments |
 | PU-03 | P1 | Prevent automatic legal conclusions from a dossier | bounded | [study](project/runtime/profiles.py) | Source mapping, wider estimators and independent replication |
 | R-17 | P0 | Verify payment retry comparators separately from refunds | bounded | [payment](project/runtime/profiles.py) | Only local intent staging. External authorization and settlement remain open |
 | QIE-GEN-033 | P1 | Collision results need an external interface contract | blocked | [probe](project/runtime/inquiry.py) | Draft schema only. No qualified external exchange |

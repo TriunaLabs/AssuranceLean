@@ -1,0 +1,14 @@
+[package]
+name = "review-cell"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[package.metadata.assurance]
+symbol = "review_cell::transition"
+contract = "AssuranceLib.Enterprise.step"
+theorem = "AssuranceLean.Rust.correspondence"
+subset = "safe-sequential-cell-u16-v1"
+
+[profile.release]
+overflow-checks = true

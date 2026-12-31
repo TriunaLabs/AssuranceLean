@@ -43,6 +43,7 @@ class Policy:
     covered: bool
     capable: bool
     accepted: bool
+    enterprise: str = ""
 
 
 @dataclass(frozen=True)
@@ -115,7 +116,13 @@ class Guard:
         require(ledger.policy.purpose == "assemble-review" and
                 ledger.policy.options["sensitivity"] == "synthetic", "SCOPE_MISMATCH")
         self.engine = file_hash(GATE)
-        self.config = digest(encode([ledger.config, self.engine, self.roots, asdict(policy)]))
+        config = asdict(policy)
+        if policy.enterprise:
+            sha(policy.enterprise)
+        else:
+            # Preserve the original AL-04 configuration digest for existing stores.
+            del config["enterprise"]
+        self.config = digest(encode([ledger.config, self.engine, self.roots, config]))
 
     def install(self):
         """Bootstrap exactly once. A copied store with a different trusted incarnation stays fenced."""
@@ -158,7 +165,9 @@ class Guard:
     def _state(self, log):
         jobs, nonces, revision, running = {}, set(), 0, True
         for e in log:
-            if e["kind"] == "control":
+            if e["kind"] == "deployment" and e["invalidates"]:
+                revision += 1
+            elif e["kind"] == "control":
                 revision += 1
                 running = e["command"] == "resume"
             elif e["kind"] == "reserved":
@@ -173,10 +182,20 @@ class Guard:
         check = self.ledger.checkpoint()
         stamp = dict(incarnation=self.policy.incarnation, head=check["head"],
                      generation=s["generation"], revision=self._state(log)[2])
+        ok, due = self._deployment(log, s["nextDue"])
         return dict(snapshot=stamp, policy=self.config,
-                    fresh=not s["fenced"] and s["evidenceHead"] == check["head"] and
+                    fresh=ok and not s["fenced"] and s["evidenceHead"] == check["head"] and
                     s["sequence"] == check["sequence"], ready=s["ready"][self.target],
-                    nextDue=s["nextDue"], sequence=check["sequence"])
+                    nextDue=due, sequence=check["sequence"])
+
+    def _deployment(self, log, due):
+        if not self.policy.enterprise:
+            return True, due
+        from enterprise import current
+        ok, expiry = current(log, self.ledger.monitor._now())
+        if expiry is not None:
+            due = expiry if due is None else min(due, expiry)
+        return ok, due
 
     def snapshot(self, *, as_known=None, effective_at=None):
         with serialized(self.db):
@@ -241,9 +260,10 @@ class Guard:
             require(dict(after, now=i["now"]) == i and file_hash(GATE) == self.engine,
                     "STALE_SNAPSHOT")
             boundary = self.ledger.monitor.latest()
-            require(not boundary["fenced"], "STALE_SNAPSHOT")
-            return result, min(i["window"]["expiry"], boundary["nextDue"]) if (
-                boundary["nextDue"] is not None) else i["window"]["expiry"]
+            ok, due = self._deployment(log, boundary["nextDue"])
+            require(ok and not boundary["fenced"], "STALE_SNAPSHOT")
+            expiry = i["window"]["expiry"]
+            return result, min(expiry, due) if due is not None else expiry
         return result, None
 
     def reserve(self, raw: bytes, operation: str, nonce: str, payload: bytes, *, preview=False):

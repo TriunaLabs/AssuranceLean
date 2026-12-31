@@ -74,6 +74,10 @@ The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to 
 
 [Guarded runtime execution](project/GUARDED-EXECUTION.md) adds scoped evidence for AL-04.1–3 and AC-07. Both profiles exercise signed local staging, atomic request and byte accounting, independent receipt reconciliation and generation fences. Provider enforcement, automated disaster recovery and additional resource meters remain open.
 
+## AL-05 follow-up
+
+[Enterprise invariants, deployment drift and Rust](project/ENTERPRISE.md) covers AL-05.1–3 for the two scoped review workflows. Lean checks the accounting, authorization, deployment and correspondence models. The host compares an offline Rust binary with the model and exercises signed plan and observation checks. The provider fixtures are synthetic. Live provider coverage and distributed recovery remain open.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

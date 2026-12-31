@@ -38,6 +38,10 @@ lean_exe case_history where
 lean_exe premise_review where
   root := `PremiseReview
 
+lean_exe enterprise_check where
+  root := `EnterpriseGate
+  moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]
+
 lean_exe guarded_review where
   root := `GuardGate
   moreLinkArgs := if System.Platform.isWindows then #["-Wl,--no-insert-timestamp"] else #[]

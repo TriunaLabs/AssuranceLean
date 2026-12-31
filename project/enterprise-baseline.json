@@ -1,0 +1,28 @@
+{
+  "profiles": {
+    "prior-use": {
+      "definition": "eb319f5fca687e2326fecf74108dfbf1647ee81f280e0dc016663152bb405475",
+      "total": 1284
+    },
+    "research": {
+      "definition": "be35a637f4966482f50654cd0c0d5c3fd84ba1965de3b80f4a61680224e18fbf",
+      "total": 1284
+    }
+  },
+  "schema": "enterprise-baseline/1",
+  "sources": {
+    "AssuranceLean/Rust.lean": "7e7dd4fb1c87d219b536a4c1ea5ed25b8d350c1eb7d3d3771c98646612c6f0f4",
+    "AssuranceLib/Enterprise.lean": "2c51ba96fb8d6e3f0088917857a07d06f116c2419adebbea51965325086feaa5",
+    "EnterpriseGate.lean": "be890e051698c5cb1386a4b9c1cbae2e489e978afb1abd74e35fb177ace8de01",
+    "Tests/EnterpriseControls.lean": "c76ec36066f4b98db4687a2e4e447d207bf6e1ddd9d60dc556741d242236107f",
+    "runtime/check_plan.py": "ad1c854ad24230d6ff5eb3fdb5009a08b6c5cad68b234be822326ddc5a60c057",
+    "runtime/enterprise.py": "633108e90cd67149d5622fc3bd43cf1b64e1169d1879876318bfb7b162e86783",
+    "runtime/enterprise_benchmark.py": "2fd15f40e42bab65062bb86a4c2d71f744d26b7a3b3d82798fe75fbb11c77302",
+    "runtime/guarded_review.py": "cf69a8fe8ebf4bc4cb77c4877f578dc362b4e1072b5f69def2c6a230959a858e",
+    "runtime/test_enterprise.py": "60f8e37f7e5dd4f4163a88e14087d650ba8322749eb37f67654385e424029e66",
+    "rust/review-cell/Cargo.lock": "6d56dc456fe4ca06a021c60b6be36d8cdd4833c4838dbced46101c0b3486a5e9",
+    "rust/review-cell/Cargo.toml": "f96c7654aa0f59b16e567e111416108568c1242278f0ee3e67e2d5f11be15851",
+    "rust/review-cell/src/main.rs": "4a5a9466cb76951a9d760d3f524d45291a69cb7c10b2707be6d61f5719e7d2e0",
+    "rust/reviewed.json": "3abe7ecd0124a78fdda143ea17c7853bdce2dcd5ee7a4ae54daa969629260880"
+  }
+}

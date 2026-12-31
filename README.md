@@ -12,6 +12,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Check enterprise invariants, deployment drift and Rust](project/ENTERPRISE.md) | Compare compiled Rust with Lean and see why restoring a private network boundary leaves an old reservation fenced. |
 | [Trace a guarded execution](project/GUARDED-EXECUTION.md) | Follow a research review and a prior commercial use packet through reservation, a lost reply and a late objection. |
 | [Follow a decision through delayed revalidation](project/SELECTIVE.md) | See how a missed deadline, a new objection and a changed proof affect research and prior commercial use. |
 | [Find the smallest unsupported approval](project/COUNTERMODELS.md) | Compare Lean, an independent countermodel search and the compiled review gate across research and prior commercial use. |

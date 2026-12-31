@@ -36,6 +36,8 @@ def main():
         ("guarded", python + ["validate_guarded.py", str(output / "guarded"),
                               "--source", str(output / "countermodels"),
                               "--replay", str(ROOT / "evidence" / "guarded-staging.jsonl")]),
+        ("enterprise", python + ["validate_enterprise.py", str(output / "enterprise"),
+                                 "--source", str(output / "countermodels")]),
         ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("minimum-evidence", python + ["validate_minimum_evidence.py", str(output / "minimum-evidence")]),
         ("obligations", python + ["validate_obligations.py", str(output / "obligations")]),

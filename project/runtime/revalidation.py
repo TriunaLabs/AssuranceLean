@@ -306,13 +306,15 @@ class Ledger:
                 return "revision interval conflict"
         return None
 
-    def append(self, packet):
+    def append(self, packet, *, expected_head=None):
         if self.manifest is not None:
             packet = parse_packet(encode(packet))
         doc, pin = authenticate(packet, self.roots, self.policy.scope)
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             events = self._events()
+            if expected_head is not None:
+                require(expected_head == (events[-1]["hash"] if events else self.config), "STALE_SNAPSHOT")
             existing = self.db.execute("SELECT seq,packet FROM evidence_event WHERE scope=? AND token=?",
                                        (self.scope, doc["id"])).fetchone()
             if self.manifest is not None:

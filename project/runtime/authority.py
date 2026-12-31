@@ -41,6 +41,19 @@ def file_hash(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+@contextmanager
+def serialized(db):
+    """Share the local authority boundary with adapters on a live evidence connection."""
+    require(not db.in_transaction, "nested authority transaction")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        yield db
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
 class Runtime:
     policy = docs.POLICY
     schema = SCHEMA
@@ -77,10 +90,9 @@ class Runtime:
     def _transaction(self):
         db = self._connection("rw")
         try:
-            db.execute("BEGIN IMMEDIATE")
-            self._check_config(db)
-            yield db
-            db.commit()
+            with serialized(db):
+                self._check_config(db)
+                yield db
         finally:
             db.close()  # An exceptional exit rolls back the entire transaction.
 

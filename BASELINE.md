@@ -70,6 +70,10 @@ The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to 
 
 [Selective revalidation](project/SELECTIVE.md) extends the signed review examples with collection reads, changing dependencies, durable generation checks and restartable local replay. It adds scoped proof and test evidence for AL-03.1–3, K-04, K-05, AC-05 and AC-06. External observation and resource scheduling remain open.
 
+## AL-04 follow-up
+
+[Guarded runtime execution](project/GUARDED-EXECUTION.md) adds scoped evidence for AL-04.1–3 and AC-07. Both profiles exercise signed local staging, atomic request and byte accounting, independent receipt reconciliation and generation fences. Provider enforcement, automated disaster recovery and additional resource meters remain open.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

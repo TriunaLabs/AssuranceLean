@@ -66,6 +66,10 @@ The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to 
 
 [Native proof and countermodel verification](project/COUNTERMODELS.md) adds finite search, checked minimum witnesses, a symbolic bridge to the review predicate, compiled runtime comparison and compact dependency receipts. This covers the review fragment of AL-02.1–4 and provides evidence toward K-06, AC-03, AC-08 and AL-GEN-001–003. The baseline classifications remain historical.
 
+## AL-03 follow-up
+
+[Selective revalidation](project/SELECTIVE.md) extends the signed review examples with collection reads, changing dependencies, durable generation checks and restartable local replay. It adds scoped proof and test evidence for AL-03.1–3, K-04, K-05, AC-05 and AC-06. External observation and resource scheduling remain open.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

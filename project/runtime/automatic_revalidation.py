@@ -90,9 +90,11 @@ class Monitor:
         require(now >= batch["tick"], "clock moved backwards")
         return dict(batch, overdue=batch["nextDue"] is not None and batch["nextDue"] <= now)
 
-    def _batch(self, prior, events, tick, mode, *, full=False):
+    def _batch(self, prior, events, tick, mode, *, full=False, selection=None):
         triggers = _triggers(events, tick, mode)
-        names = (self.ledger._affected(e for e, _ in triggers) if prior else sorted(self.ledger.policy.rules))
+        names = selection
+        if names is None:
+            names = self.ledger._affected(e for e, _ in triggers) if prior else sorted(self.ledger.policy.rules)
         views = self.ledger._evaluate(events, tick, sorted(self.ledger.policy.rules) if full else names)
         before = prior["ready"] if prior else {}
         ready = before | {name: v["ready"] for name, v in views.items()}
@@ -117,6 +119,9 @@ class Monitor:
 
     def _save(self, prior, events, tick, mode):
         batch = self._batch(prior, events, tick, mode)
+        return self._publish(batch)
+
+    def _publish(self, batch):
         body = encode(batch)
         self.db.execute("INSERT INTO evidence_batch VALUES(?,?,?)", (self.scope, batch["number"], body))
         self.db.execute("INSERT INTO evidence_watch VALUES(?,?,?) ON CONFLICT(scope) DO UPDATE "

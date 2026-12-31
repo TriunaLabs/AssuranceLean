@@ -226,14 +226,15 @@ class Ledger:
         self.config = digest(encode([policy.sha256, self.roots, self.engine]))
         db.execute("PRAGMA foreign_keys=ON")
         if not readonly:
-            db.executescript(SCHEMA + WATCH_SCHEMA)
+            monitor_type = getattr(policy, "monitor_type", Monitor)
+            db.executescript(SCHEMA + WATCH_SCHEMA + getattr(monitor_type, "schema", ""))
             with db:
                 created = db.execute("INSERT OR IGNORE INTO evidence_scope VALUES(?,?)", (self.scope, self.config))
                 if created.rowcount and self.manifest is not None:
                     db.execute("INSERT INTO evidence_manifest VALUES(?,?)", (self.scope, self.manifest))
         row = db.execute("SELECT config FROM evidence_scope WHERE scope=?", (self.scope,)).fetchone()
         require(row == (self.config,), "trust, policy or engine changed")
-        self.monitor = Monitor(self, clock, clock_id)
+        self.monitor = getattr(policy, "monitor_type", Monitor)(self, clock, clock_id)
 
     def quarantine(self):
         if self.manifest is None:
@@ -343,8 +344,12 @@ class Ledger:
         for value in (*before, *after):
             nat(value)
         require(old <= new <= len(events) and then <= now, "invalid replay interval")
-        names = self._affected(e for e in events[:new] if e["seq"] > old or
-                               then < e["start"] <= now or then < e.get("expiry", 0) <= now)
+        changed = [e for e in events[:new] if e["seq"] > old or
+                   then < e["start"] <= now or then < e.get("expiry", 0) <= now]
+        if hasattr(self.policy, "impact"):
+            names = sorted(self.policy.impact(events[:old], then, events[:new], now, changed))
+        else:
+            names = self._affected(changed)
         left = evaluate(self.policy, events, old, then, names)
         right = evaluate(self.policy, events, new, now, names)
         return dict(rechecked=names, reopened=[n for n in names if left[n]["ready"] and not right[n]["ready"]],
@@ -362,7 +367,11 @@ class Ledger:
                     result=result)
 
     def inspect(self, name, tick):
-        return self._receipt(name, tick, self._events())
+        events = self._events()
+        ticket = self._receipt(name, tick, events)
+        if hasattr(self.monitor, "stamp"):
+            self.monitor.stamp(ticket)
+        return ticket
 
     def commit(self, token, ticket, tick=None):
         """Fence a local review receipt against a stale read. No external action is authorized."""
@@ -382,10 +391,15 @@ class Ledger:
             nat(ticket["tick"])
             require(seq <= len(events) and tick >= ticket["tick"], "invalid ticket horizon")
             original = self._receipt(ticket["rule"], ticket["tick"], events[:seq])
+            if hasattr(self.monitor, "stamp"):
+                self.monitor.stamp(original)
+                require(original["generation"] == ticket.get("generation"), "stale review generation")
             require(encode(original) == encode(ticket), "altered ticket")
             current = self._receipt(ticket["rule"], tick, events)
             require(current["result"]["ready"] and original["result"] == current["result"],
                     "stale or unsupported ticket")
+            if hasattr(self.monitor, "confirm"):
+                self.monitor.confirm(events, ticket, tick)
             data = encode(current)
             self.db.execute("INSERT INTO evidence_receipt VALUES(?,?,?,?,?)",
                             (self.scope, token, request, data, digest(data)))

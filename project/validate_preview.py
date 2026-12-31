@@ -30,6 +30,7 @@ def main():
         ("adequacy", python + ["validate_adequacy.py", str(output / "adequacy.json")]),
         ("stategraph", python + ["validate_stategraph.py", str(output / "stategraph")]),
         ("revalidation", python + ["validate_revalidation.py", str(output / "revalidation")]),
+        ("countermodels", python + ["validate_countermodels.py", str(output / "countermodels")]),
         ("resolution", python + ["validate_resolution.py", str(output / "resolution")]),
         ("minimum-evidence", python + ["validate_minimum_evidence.py", str(output / "minimum-evidence")]),
         ("obligations", python + ["validate_obligations.py", str(output / "obligations")]),

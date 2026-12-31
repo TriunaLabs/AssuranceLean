@@ -17,6 +17,7 @@ import AssuranceLean.RequirementDiscovery
 import AssuranceLean.RequirementGeneration
 import AssuranceLean.CheckCombinations
 import AssuranceLean.Arguments
+import AssuranceLean.ReviewLaw
 import AssuranceLean.Resolution
 import AssuranceLean.MinimumEvidence
 import AssuranceLean.Obligations

@@ -12,6 +12,7 @@
 
 | Try another design review | What you can check |
 | --- | --- |
+| [Find the smallest unsupported approval](project/COUNTERMODELS.md) | Compare Lean, an independent countermodel search and the compiled review gate across research and prior commercial use. |
 | [Compare evidence for research and prior commercial use](project/ARGUMENTS.md) | Follow two independent arguments through expiry, a claim-wide challenge and recovery. See why a cycle cannot support itself. |
 | [Transfer verified review findings](project/KNOWLEDGE.md) | Replay a research counterexample in prior commercial use and see which applications reopen when the evidence changes. |
 | [Transfer findings across different implementations](project/SEMANTIC-TRANSFER.md) | See how a relational SQL failure predicts the same rejected commit in an append-only event log. |

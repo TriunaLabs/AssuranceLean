@@ -62,6 +62,10 @@ These digests identify captured bytes. Reruns may produce different files. The f
 
 The [shared evidence exercises](project/ARGUMENTS.md) extend the same ledger to versioned arguments, scoped defeaters, separate review and action outcomes, bounded evidence decoding, quarantine and finite grounding. The frozen ledger describes the original checkout. The follow-up documents which obligations now have model proofs, which rely on executable checks and which remain open.
 
+## AL-02 follow-up
+
+[Native proof and countermodel verification](project/COUNTERMODELS.md) adds finite search, checked minimum witnesses, a symbolic bridge to the review predicate, compiled runtime comparison and compact dependency receipts. This covers the review fragment of AL-02.1–4 and provides evidence toward K-06, AC-03, AC-08 and AL-GEN-001–003. The baseline classifications remain historical.
+
 ## Reproduction and next controls
 
 From the repository root with the [preview prerequisites](REPRODUCE.md), use fresh output directories.

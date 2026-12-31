@@ -17,7 +17,7 @@ run_cmd
               ``Assurance.Research.observedAgreementProof, ``Assurance.Research.difference_impossible,
               ``Assurance.Research.gated, ``Assurance.Research.distinct_worlds, ``Assurance.Research.attribution,
               ``Assurance.Patent.all_times, ``Assurance.Patent.no_times, ``Assurance.Legal.timestamp_only,
-              ``Assurance.Payment.never_stage_twice, ``Assurance.Payment.exact_replay] do
+              ``Assurance.PaymentRetry.never_stage_twice, ``Assurance.PaymentRetry.exact_replay] do
       Assurance.Language.auditAxioms n
 
 #guard !unanimous []

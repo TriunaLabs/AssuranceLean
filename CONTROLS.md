@@ -34,6 +34,9 @@ the executable, inputs and outputs. New ephemeral keys, platform builds and timi
 Only synthetic fixtures belong in this directory. Use a new store for this opt-in session format.
 Stop the session and replay from verified inputs for rollback. No existing store is migrated.
 
+Add `import AssuranceLean.EvidenceProfiles` to a domain-specific Lean file to load the RS-01 trace.
+The standard umbrella keeps its original requirement inventory.
+
 ## What the checks cover
 
 | Work | Checked behavior | Trust boundary |

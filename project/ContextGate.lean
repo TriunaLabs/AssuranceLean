@@ -32,7 +32,7 @@ def runQuery (mode : String) (input : Json) : Except String Json :=
   | "dossier" => batch input (fun d => Json.mkObj [
       ("single", toJson (single d)), ("timing", toJson (timing d)), ("ready", toJson (packet d))])
   | "invoice" => batch input invoice
-  | "payment" => batch input Assurance.Payment.decideRetry
+  | "payment" => batch input Assurance.PaymentRetry.decideRetry
   | "motion" => batch input matched
   | _ => .error "unknown query"
 

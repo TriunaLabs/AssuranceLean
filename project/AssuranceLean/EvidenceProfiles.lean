@@ -120,7 +120,7 @@ def performed (facts : List Fact) := facts.contains .execution || facts.contains
 theorem timestamp_only : performed [.timestamp] = false := by decide
 end Assurance.Legal
 
-namespace Assurance.Payment
+namespace Assurance.PaymentRetry
 structure Request where
   prior : Option String
   payload : String
@@ -145,4 +145,4 @@ theorem exact_replay (r : Request) (h : decideRetry r = "replay") :
   split at h
   · contradiction
   split at h <;> simp_all <;> grind
-end Assurance.Payment
+end Assurance.PaymentRetry

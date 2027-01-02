@@ -32,6 +32,12 @@ def runQuery (mode : String) (input : Json) : Except String Json :=
   | "derive" => batch input (fun (p : Label × Label) => combine p.1 p.2)
   | "project" => batch input portable
   | "resume" => batch input AssuranceRuntime.ContextGuard.resume
+  | "recover-research" => reviewBatch input (toJson "quarantined") fun
+      (c, s) => toJson (AssuranceRuntime.ContextReuse.recover c
+        (AssuranceRuntime.ContextReuse.study c.boundary.request s))
+  | "recover-prior-use" => reviewBatch input (toJson "quarantined") fun
+      (c, d) => toJson (AssuranceRuntime.ContextReuse.recover c
+        (AssuranceRuntime.ContextReuse.practice c.boundary.request d))
   | "broker-research" => reviewBatch input (toJson "quarantined") fun
       (b, s) => toJson (AssuranceRuntime.ContextReuse.decideStep b
         (AssuranceRuntime.ContextReuse.study b.request s))

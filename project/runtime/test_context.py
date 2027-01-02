@@ -43,6 +43,9 @@ class Run(unittest.TestCase):
     sign, proposal, approve, rows = Staging.sign, Staging.proposal, Staging.approve, Staging.rows
 
     def bootstrap(self, profile, invoice, database=None):
+        use_invoice = invoice is not None
+        if not use_invoice:
+            invoice = {"packet":pin("local-review")}
         f = self.f = fixtures.Selective.setup_case(self,profile,database)
         self.keys = {r:CryptoSigner.generate_ed25519() for r in ("authority","issuer","ci","service")}
         roots = {"keys":{r:dict(id=k.public_key.keyid,key=k.public_key.to_dict()) for r,k in self.keys.items()}}
@@ -62,8 +65,12 @@ class Run(unittest.TestCase):
                      required=list(c.CORE),content={k:pin(v) for k,v in core.items()},expiry=18)
         host = c.Environment(lambda:env,pin(owner))
         invoice_row = ["yes"]*7
-        a,w = [p.InvoiceSession(f.ledger,policy,roots,Context(scope,x),host,
-               read_invoice=lambda:(invoice_row,1,pin("fixture"))) for x in ("operator","worker")]
+        def session(actor):
+            args = f.ledger,policy,roots,Context(scope,actor),host
+            if use_invoice:
+                return p.InvoiceSession(*args,read_invoice=lambda:(invoice_row,1,pin("fixture")))
+            return c.Session(*args)
+        a,w = session("operator"),session("worker")
         self.admin,self.worker = a,w
         a.install()
         def node(k,v):

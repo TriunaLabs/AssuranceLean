@@ -123,6 +123,11 @@ def binding(env, stamp, scope):
     return pin([env, stamp, scope, file_hash(ENGINE)])
 
 
+def continuity(env, stamp, scope):
+    """Keep every non-evidence control pinned when a selective grant permits journal extension."""
+    return pin([scope,env,stamp["incarnation"],stamp["revision"],file_hash(ENGINE)])
+
+
 class Session(Guard):
     def __init__(self, ledger, policy, roots, context, environment):
         super().__init__(ledger, policy, roots, context)
@@ -214,6 +219,7 @@ class Session(Guard):
             require(one("resume", request) and self._eligible(env,core), "continuation held")
             require(self._basis(log)[2] == basis, "changed session")
             self._record(log, "accepted", basis=basis, expiry=expiry, deadline=expiry,
+                         continuity=continuity(env,stamp,self.scope),
                          receipt=pin([digest(x) for x in (approval, raw_offer, raw_ack, review)]),
                          evidence=stamp, lineage=pin(records), content=pin(core))
             # Export only fixed field identifiers. Values remain under receiver custody.

@@ -76,6 +76,11 @@ def main():
             raise SystemExit(f"{name} failed. See {output / (name + '.log')}")
 
     native = read(output / "native.json")
+    same = read(output / "context" / "recovery.json") == read(ROOT / "evidence/recovery.json")
+    results["publishedRecovery"] = "PASS" if same else "FAIL"
+    if not same:
+        save()
+        raise SystemExit("Selective recovery replay differs from the published evidence")
     same = read(output / "context" / "broker.json") == read(ROOT / "evidence/broker.json")
     results["publishedBroker"] = "PASS" if same else "FAIL"
     if not same:

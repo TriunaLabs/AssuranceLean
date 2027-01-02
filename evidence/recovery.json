@@ -1,0 +1,40 @@
+{
+  "research": {
+    "trial": {
+      "change": "Corrected patient result",
+      "primary": "quarantined",
+      "backup": "accepted",
+      "uninterrupted": "accepted",
+      "afterBuild": "restored",
+      "afterRestore": "running",
+      "runtimeDrift": "quarantined",
+      "beforeCommitCrash": "rolled back",
+      "afterCommitRetry": "spent",
+      "sharedParent": "quarantined"
+    },
+    "transitive": {
+      "primary": "accepted",
+      "backup": "quarantined",
+      "challengeExpiredBeforeRestart": true
+    }
+  },
+  "prior-use": {
+    "trial": {
+      "change": "Withdrawn execution observation",
+      "primary": "quarantined",
+      "backup": "accepted",
+      "uninterrupted": "accepted",
+      "afterBuild": "restored",
+      "afterRestore": "running",
+      "runtimeDrift": "quarantined",
+      "beforeCommitCrash": "rolled back",
+      "afterCommitRetry": "spent",
+      "sharedParent": "quarantined"
+    },
+    "transitive": {
+      "primary": "accepted",
+      "backup": "quarantined",
+      "challengeExpiredBeforeRestart": true
+    }
+  }
+}

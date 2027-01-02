@@ -30,6 +30,9 @@ run_cmd
               ``AssuranceRuntime.ContextReuse.research_review, ``AssuranceRuntime.ContextReuse.practice_review,
               ``AssuranceRuntime.ContextReuse.before_dispatch, ``AssuranceRuntime.ContextReuse.before_accept,
               ``AssuranceRuntime.ContextReuse.blocked_source, ``AssuranceRuntime.ContextReuse.stale_step,
+              ``AssuranceRuntime.ContextReuse.exact_impact, ``AssuranceRuntime.ContextReuse.restart_append,
+              ``AssuranceRuntime.ContextReuse.disjoint_append,
+              ``AssuranceRuntime.ContextReuse.restart_preserves, ``AssuranceRuntime.ContextReuse.restart_denies,
               ``AssuranceRuntime.ContextReuse.terminal, ``AssuranceRuntime.ContextReuse.no_revival] do
       Assurance.Language.auditAxioms n
 

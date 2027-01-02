@@ -17,6 +17,13 @@ import test_arguments as fixtures
 REPORT = {}
 
 
+def fixture_policy(f, source):
+    return SelectivePolicy(f.scope, f.claims, selectors=(
+        Selector(f.target, "objection"), Selector(f.target, "additional-review", "uncertain@1"),
+        Selector("uncertain@1", "cycle-only")),
+        proofs=ProofIndex.read(source, f.name), **f.options)
+
+
 class Selective(unittest.TestCase):
     def setup_case(self, profile, database=None):
         f = fixtures.Study()
@@ -27,11 +34,7 @@ class Selective(unittest.TestCase):
         db = database or str(Path(folder.name) / "review.sqlite")
         self.addCleanup(lambda: f.db.close())
         self.db_path = db
-        index = ProofIndex.read(SOURCE, profile)
-        f.policy = SelectivePolicy(f.scope, f.claims, selectors=(
-            Selector(f.target, "objection"), Selector(f.target, "additional-review", "uncertain@1"),
-            Selector("uncertain@1", "cycle-only")),
-            proofs=index, **f.options)
+        f.policy = fixture_policy(f, SOURCE)
         f.db = sqlite3.connect(db)
         f.ledger = f.open()
         for p in [*f.fixed, f.mapping, f.coverage, f.review, f.backup, f.confirm]:

@@ -72,16 +72,64 @@ from the project directory with a fresh output directory and the AL-02 replay as
 This is local shadow execution. No model server runs. The worker returns only the phase,
 reason and `action = hold`. The host vouches for the mapping between structured exhibits and
 journal sources, runtime measurements, monotone epochs, permissions and the clock. A grant
-binds that mapping. Lean checks its coverage and source status. A changed head invalidates
-the whole signed scope even when the target remains ready. Checks occur at use boundaries.
+binds that mapping. Lean checks its coverage and source status. Original `reuse/1` grants
+remain bound to the whole signed scope. Checks occur at use boundaries.
 There is no background cancellation of an external job or automatic cold execution.
+
+## Selective invalidation and restart
+
+An authority can approve `Broker.proposal(operation, expiry, recoverable=True)` under
+`reuse/2` for a fresh local session. This explicitly authorizes recovery of the same
+synthetic operation. Existing signatures cannot acquire that permission on restart.
+The [route calculation](runtime/context_recovery.py) follows the selected argument,
+its parent claims, required mappings, coverage, reviews and defeaters. It rejects
+ambiguous choices and conditional arguments. The selected exhibit pins and the derived
+premises are bound into the signed manifest. A backup needs its own approval.
+
+| Change in one review scope | Direct attempt | Independently approved backup |
+| --- | --- | --- |
+| Research patient result corrected | Quarantine | Continue |
+| Prior-use execution observation withdrawn | Quarantine | Continue |
+| Independent reconciliation disputed during downtime | Continue | Quarantine even after the dispute expires |
+| Shared mapping disputed | Both routes require the mapping and must stop | Stop |
+
+The [recovery tests](runtime/test_context_recovery.py) run these cases for both profiles.
+The interrupted reconciliation is deliberately absent from the exhibit list and required
+by the backup argument. [Replay results](../evidence/recovery.json) include the matching
+uninterrupted control and a worker whose runtime changed.
+
+The worker first catches up the local evidence monitor. A pending publication defers use.
+The current review reader must supply a fresh ledger head. The broker checks that the
+signed evidence prefix is still present and that the accepted continuation, control revision,
+epoch, identity, policy, exact exhibit bytes and runtime still match. Ordinary session grants
+and unrelated effects keep their original freshness rules.
+
+The [Lean proofs](AssuranceRuntime/ContextReuse.lean) characterize the required sources
+and vetoes over the entire interval from grant to use. Appending notices about other pins
+leaves a selected pin's continuity unchanged. Lean replays the committed commands and
+checks that their resulting phase agrees with the journal. An interrupted dependency or
+a phase mismatch forces quarantine. If the projection is intact and replay agrees, the
+same boundary and review checks decide the next transition as in a running worker.
+
+The journal records the operation and permit digests, command, phase and a commitment to
+the deterministic pending result in one SQLite transaction. A new worker receives the signed
+permit, public trust roots and fresh trusted inputs. It reconstructs the encrypted local
+fixture only after the checks pass. Finishing recomputes the shadow result and compares the
+commitment. A crash inside the transaction leaves the prior phase available for retry.
+A committed terminal attempt is spent. No token IDs, vault keys or model state are persisted
+by this checkpoint. The test interrupts a child process before commit and retries in a fresh
+interpreter. It also retries after a committed finish.
+
+The modeled guarantee assumes a faithful host projection of the signed evidence journal
+and policy graph, trusted time and a durable local database. It does not cover rollback of
+the entire database, arbitrary provider state, or exactly-once delivery to an external system.
+Global control failures can still block every attempt.
 
 ## Next acceptance exercises
 
-1. **Recover safely and narrow invalidation.** Test crashes between durable transitions and loss
-   of local state, replay after restart, and concurrent attempts on the same operation. Compare
-   dependency-specific freshness with the current conservative scope fence. Preserve independent
-   permission for cold execution.
+1. **Exercise competing workers.** Race two recovery workers on the same operation, including
+   lost acknowledgments and a concurrent evidence change. Check for a single committed result
+   and preserve independent permission for cold execution.
 2. **Qualify a local provider in isolation.** Use an authorized disposable instance and a frozen
    task set. Record actual model and runtime identity. Compare paired runs with identical prompt
    tokens. Require a measured cold miss, a verified warm prefix hit, consistent counters,

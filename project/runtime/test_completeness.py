@@ -7,6 +7,7 @@ import sys
 from continuation import check, pin
 from records import digest, require
 import profiles as host
+from test_correspondence import observations, exhibits, study_target, practice_target
 
 # Deliberately independent of both the Lean lists and the host fixture vocabulary.
 RESEARCH = ("population", "method", "patient-result", "mapping", "coverage", "review")
@@ -17,13 +18,14 @@ def exercise(research):
     names = RESEARCH if research else PRIOR
     mode = "research" if research else "dossier"
     scope = pin([mode, "claim-1"])
-    valid = [dict(kind=k, scope=scope, digest=pin([mode,k]), supported=True) for k in names]
+    bodies = observations(research,scope)
+    valid = [dict(kind=k,scope=scope,digest=pin(bodies[k]),supported=True,body=bodies[k]) for k in names]
 
     def submission(records):
         if not research:
-            return dict(scope=scope, limitations=["A"], references=[["A"]], earliest=1, latest=2,
+            return dict(target=practice_target(),scope=scope, limitations=["A","B"], references=[["A"]], earliest=1, latest=2,
                         cutoff=3, facts=records, conflicted=False)
-        return dict(claim=dict(citation=scope, approvedCitation=scope, subject="A", cohort="A",
+        return dict(claim=dict(target=study_target(b"reviewed table"),citation=scope, approvedCitation=scope, subject="A", cohort="A",
                                premises=records, mapped=True, qualifiers=True, policy=1, current=1,
                                benchmark=True, training=False),
                     calculation=dict(events=1, total=4, numerator=1, denominator=4, units=True,
@@ -40,6 +42,7 @@ def exercise(research):
             for (label,_,expected),v in zip(batch,verdicts,strict=True):
                 ok = expected == []
                 require(v["ready"] is ok and v["complete"] is ok, f"{mode}: wrong verdict {label}")
+                require(v["corresponds"] is ok, f"{mode}: wrong correspondence {label}")
                 if expected is not None:
                     require(v["missing"] == expected, f"{mode}: wrong deficit {label}")
 
@@ -87,12 +90,12 @@ def exercise(research):
 
 def replay_host(research):
     source = b"reviewed table"
-    row = dict(doi="doi:10.test/example",revision=1,bytes=digest(source),locator="table1",
+    row = dict(doi="doi:10.test/example",revision=1,bytes=digest(source),locator="table1",run="run-1",method="count-v1",
                events=1,total=4,percent="25.00",unit="percent",cohort="A",subject="A")
-    subject = "entity-X/site-1/build-42/operation-8"
+    target = practice_target()
     names = RESEARCH if research else PRIOR
-    scope = pin(row) if research else host.prior_scope(subject,["A"],["B"],(1,2),3)
-    records = [dict(kind=k,scope=scope,data=("reviewed "+k).encode()) for k in names]
+    scope = pin(row) if research else host.prior_scope(target,["A"],["B"],(1,2),3)
+    records = exhibits(observations(research,scope,source),scope)
     admitted = {host.exhibit_pin(**w) for w in records}
 
     def review(items, approvals=admitted, revised=False):
@@ -101,7 +104,7 @@ def replay_host(research):
             return host.calculation(source,work,pin(work),premises=items,admissions=approvals,
                                     qualifiers=True,policy=1,current=1)
         return host.dossier(["A"],["B"],[["A"]],(1,2),3,items,[],
-                            subject="other" if revised else subject,admissions=approvals)
+                            target=dict(target,subject="other") if revised else target,admissions=approvals)
 
     accepted = review(records)
     require(accepted["ready"] and accepted["action"]=="hold","complete controls")
@@ -112,7 +115,7 @@ def replay_host(research):
         require(result["missing"]==[k] and not result["ready"],"missing "+k)
         deficits[k] = result["missing"]
     for test in [review(records, set()),review(records,revised=True),review(records+records[:1]),
-                 review([dict(records[0],data=b"changed"),*records[1:]]),
+                 review([dict(records[0],data=b"{}"),*records[1:]]),
                  review([dict(records[0],kind=names[1]),dict(records[1],kind=names[0]),*records[2:]])]:
         require(not test["ready"] and test["action"]=="hold","stale or relabeled exhibit")
     if research:

@@ -40,6 +40,9 @@
       "shortcut": {
         "arithmetic": "established",
         "complete": false,
+        "corresponds": false,
+        "countsMatch": true,
+        "mismatched": [],
         "missing": [
           "population",
           "method",
@@ -49,8 +52,9 @@
           "review"
         ],
         "ready": false,
+        "targetValid": true,
         "work": "10.test/example",
-        "revision": "a4948b415dcd14dbc691d239f36d0f938b7f15af42f2b2d393bf36e55cf96221",
+        "revision": "25f0648b6cb30da3eb3a390c8db90015481bd15ac77443b4119997b081e8419d",
         "replicated": "unknown",
         "generalizes": "unknown",
         "training": false,
@@ -59,10 +63,14 @@
       "complete": {
         "arithmetic": "established",
         "complete": true,
+        "corresponds": true,
+        "countsMatch": true,
+        "mismatched": [],
         "missing": [],
         "ready": true,
+        "targetValid": true,
         "work": "10.test/example",
-        "revision": "a4948b415dcd14dbc691d239f36d0f938b7f15af42f2b2d393bf36e55cf96221",
+        "revision": "25f0648b6cb30da3eb3a390c8db90015481bd15ac77443b4119997b081e8419d",
         "replicated": "unknown",
         "generalizes": "unknown",
         "training": false,
@@ -114,6 +122,8 @@
       },
       "shortcut": {
         "complete": false,
+        "corresponds": false,
+        "mismatched": [],
         "missing": [
           "requirements",
           "source",
@@ -124,6 +134,7 @@
         ],
         "ready": false,
         "single": false,
+        "targetValid": true,
         "timing": "within",
         "adverse": [],
         "chart": [
@@ -136,9 +147,12 @@
       },
       "complete": {
         "complete": true,
+        "corresponds": true,
+        "mismatched": [],
         "missing": [],
         "ready": true,
         "single": false,
+        "targetValid": true,
         "timing": "within",
         "adverse": [],
         "chart": [

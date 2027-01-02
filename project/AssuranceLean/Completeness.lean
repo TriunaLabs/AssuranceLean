@@ -20,6 +20,7 @@ structure Witness where
   scope : String
   digest : String
   supported : Bool
+  body : Lean.Json
   deriving Lean.FromJson
 
 def isPin (s : String) : Bool :=

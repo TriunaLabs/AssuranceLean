@@ -1,0 +1,234 @@
+{
+  "research": {
+    "admittedMismatchesRejected": 47,
+    "mutations": {
+      "population": [
+        "role",
+        "subject",
+        "run",
+        "cohort",
+        "total",
+        "absent",
+        "extra"
+      ],
+      "method": [
+        "role",
+        "subject",
+        "run",
+        "method",
+        "unit",
+        "absent",
+        "extra"
+      ],
+      "patient-result": [
+        "role",
+        "subject",
+        "run",
+        "cohort",
+        "method",
+        "events",
+        "total",
+        "absent",
+        "extra"
+      ],
+      "mapping": [
+        "role",
+        "subject",
+        "citation",
+        "work",
+        "revision",
+        "source",
+        "locator",
+        "absent",
+        "extra"
+      ],
+      "coverage": [
+        "role",
+        "subject",
+        "run",
+        "cohort",
+        "total",
+        "observed",
+        "absent",
+        "extra"
+      ],
+      "review": [
+        "role",
+        "subject",
+        "citation",
+        "policy",
+        "approved",
+        "absent",
+        "extra"
+      ]
+    },
+    "wrongSubjects": 6,
+    "examples": {
+      "cohort": {
+        "arithmetic": "established",
+        "complete": true,
+        "corresponds": false,
+        "countsMatch": true,
+        "mismatched": [
+          "patient-result"
+        ],
+        "missing": [],
+        "ready": false,
+        "targetValid": true,
+        "work": "10.test/example",
+        "revision": "25f0648b6cb30da3eb3a390c8db90015481bd15ac77443b4119997b081e8419d",
+        "replicated": "unknown",
+        "generalizes": "unknown",
+        "training": false,
+        "action": "hold"
+      }
+    },
+    "completeControl": {
+      "arithmetic": "established",
+      "complete": true,
+      "corresponds": true,
+      "countsMatch": true,
+      "mismatched": [],
+      "missing": [],
+      "ready": true,
+      "targetValid": true,
+      "work": "10.test/example",
+      "revision": "25f0648b6cb30da3eb3a390c8db90015481bd15ac77443b4119997b081e8419d",
+      "replicated": "unknown",
+      "generalizes": "unknown",
+      "training": false,
+      "action": "hold"
+    },
+    "disputedTarget": {
+      "arithmetic": "established",
+      "complete": true,
+      "corresponds": false,
+      "countsMatch": false,
+      "mismatched": [],
+      "missing": [],
+      "ready": false,
+      "targetValid": true
+    }
+  },
+  "prior-use": {
+    "admittedMismatchesRejected": 55,
+    "mutations": {
+      "requirements": [
+        "role",
+        "subject",
+        "operation",
+        "limitations",
+        "absent",
+        "extra"
+      ],
+      "source": [
+        "role",
+        "subject",
+        "operation",
+        "source",
+        "absent",
+        "extra"
+      ],
+      "build": [
+        "role",
+        "subject",
+        "source",
+        "build",
+        "absent",
+        "extra"
+      ],
+      "deployment": [
+        "role",
+        "subject",
+        "build",
+        "site",
+        "configuration",
+        "absent",
+        "extra"
+      ],
+      "execution": [
+        "role",
+        "subject",
+        "operation",
+        "site",
+        "configuration",
+        "build",
+        "transaction",
+        "tick",
+        "effect",
+        "absent",
+        "extra"
+      ],
+      "transaction": [
+        "role",
+        "subject",
+        "operation",
+        "transaction",
+        "tick",
+        "commercial",
+        "absent",
+        "extra"
+      ],
+      "observation": [
+        "role",
+        "subject",
+        "operation",
+        "site",
+        "build",
+        "transaction",
+        "tick",
+        "effect",
+        "observer",
+        "absent",
+        "extra"
+      ]
+    },
+    "wrongSubjects": 7,
+    "examples": {
+      "transaction": {
+        "complete": true,
+        "corresponds": false,
+        "mismatched": [
+          "observation"
+        ],
+        "missing": [],
+        "ready": false,
+        "single": true,
+        "targetValid": true,
+        "timing": "within",
+        "adverse": [],
+        "chart": [
+          []
+        ],
+        "reviewerRequired": true,
+        "action": "hold"
+      }
+    },
+    "completeControl": {
+      "complete": true,
+      "corresponds": true,
+      "mismatched": [],
+      "missing": [],
+      "ready": true,
+      "single": true,
+      "targetValid": true,
+      "timing": "within",
+      "adverse": [],
+      "chart": [
+        []
+      ],
+      "reviewerRequired": true,
+      "action": "hold"
+    },
+    "disputedTarget": {
+      "complete": true,
+      "corresponds": false,
+      "mismatched": [],
+      "missing": [],
+      "ready": false,
+      "single": true,
+      "targetValid": false,
+      "timing": "within"
+    }
+  }
+}

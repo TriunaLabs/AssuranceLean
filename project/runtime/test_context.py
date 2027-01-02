@@ -13,6 +13,7 @@ import continuation as c
 from continuation import one, check, pin
 import custody as m
 import profiles as p
+from test_correspondence import observations, exhibits, study_target, practice_target
 from disclosure import Broker
 from guarded_review import Policy, Context
 from inquiry import Inquiry, catalog, challenges
@@ -321,8 +322,9 @@ class Run(unittest.TestCase):
         finally:
             peer.close()
         citation = pin("source@1")
-        claim = dict(citation=citation,approvedCitation=citation,subject="A",cohort="A",
-                     premises=[dict(kind=k,scope=citation,digest=pin(k),supported=True) for k in p.PREMISES],
+        corpus = exhibits(observations(True,citation),citation)
+        claim = dict(target=study_target(b"reviewed table"),citation=citation,approvedCitation=citation,subject="A",cohort="A",
+                     premises=p.witnesses(corpus,{p.exhibit_pin(**w) for w in corpus}),
                      mapped=True,qualifiers=True,policy=1,current=1,benchmark=True,training=False)
         edits = [dict(citation="source@2"),dict(subject="B"),dict(premises=[]),dict(premises=[True,False]),
                  dict(mapped=False),dict(qualifiers=False),dict(current=2),dict(training=True)]
@@ -336,14 +338,14 @@ class Run(unittest.TestCase):
             return "within" if values=={True} else "outside" if values=={False} else "indeterminate"
         self.assertEqual(check("cutoff",pairs),[compare(*r) for r in pairs])
         data = b"reviewed synthetic source"
-        row = dict(doi="doi:10.test/Example",revision=1,bytes=digest(data),locator="table1",
+        row = dict(doi="doi:10.test/Example",revision=1,bytes=digest(data),locator="table1",run="run-1",method="count-v1",
                    events=1,total=4,percent="25.00",unit="percent",cohort="A",subject="A")
         def calculate(**edit):
             r = dict(row,**edit)
             return p.calculation(data,r,pin(r))
         self.assertEqual(calculate()["arithmetic"],"established")
         self.assertFalse(calculate()["ready"])
-        records = [dict(kind=k,scope=pin(row),data=("reviewed "+k).encode()) for k in p.PREMISES]
+        records = exhibits(observations(True,pin(row),data),pin(row))
         evidence = {p.exhibit_pin(**w) for w in records}
         accepted = p.calculation(data,row,pin(row),premises=records,admissions=evidence,
                                  qualifiers=True,policy=1,current=1)
@@ -365,11 +367,12 @@ class Run(unittest.TestCase):
         self.assertTrue(p.export(chain,profile,"reviewer",grant)["redacted"])
         self.assertRaises(ValueError,p.export,chain[::-1],profile,"reviewer",grant)
         def chart(period=(1,4),f=p.FACTS,adverse=None,refs=None):
-            subject = "site-1/build-42/operation-8"
-            scope = p.prior_scope(subject,["A"],["B"],period,4)
-            facts = [dict(kind=k,scope=scope,data=("exhibit "+k).encode()) for k in f]
+            target = practice_target()
+            scope = p.prior_scope(target,["A"],["B"],period,4)
+            bodies = observations(False,scope)
+            facts = exhibits({k:bodies[k] for k in f},scope)
             return p.dossier(["A"],["B"],refs or [["A"],["B"]],period,4,facts,adverse or [],
-                             subject=subject,admissions={p.exhibit_pin(**w) for w in facts})
+                             target=target,admissions={p.exhibit_pin(**w) for w in facts})
         self.assertTrue(chart()["ready"])
         self.assertFalse(chart()["single"])
         self.assertTrue(chart(refs=[["B","A"]])["single"])

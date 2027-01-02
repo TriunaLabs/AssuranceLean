@@ -19,7 +19,7 @@ def manifest(out,source,modules):
     sources.extend(name.replace(".","/")+".lean" for name in modules)
     sources.extend("runtime/"+k+".py" for k in ("continuation","custody","disclosure","inquiry",
                    "profiles","test_context","guarded_review","test_guarded","test_selective","curriculum_replay",
-                   "test_completeness"))
+                   "test_completeness","test_correspondence"))
     exe = PROJECT/".lake/build/bin"/("context_check.exe" if os.name=="nt" else "context_check")
     def tree(root):
         return {p.relative_to(root).as_posix():fingerprint(p) for p in sorted(root.rglob("*"))
@@ -43,7 +43,8 @@ def main():
     prefix = Path(run("lake","env","lean","--print-prefix"))
     lean = prefix / "bin" / ("lean.exe" if os.name=="nt" else "lean")
     modules = ["AssuranceRuntime.ContextGuard","AssuranceRuntime.Custody","AssuranceLean.Curriculum",
-               "AssuranceLean.Completeness","AssuranceLean.Profiles","AssuranceLean.EvidenceProfiles",
+               "AssuranceLean.Completeness","AssuranceLean.Correspondence",
+               "AssuranceLean.Profiles","AssuranceLean.EvidenceProfiles",
                "Tests.ContextControls"]
     with TemporaryDirectory() as folder:
         target = Path(folder)/"Tests/ContextControls.olean"
@@ -54,6 +55,8 @@ def main():
             print("Kernel check",name,flush=True)
             run(lean.with_name("leanchecker"+lean.suffix),name,env=env)
     print(run(sys.executable,"-X","utf8","-B","runtime/test_completeness.py",out/"completeness.json"),
+          flush=True)
+    print(run(sys.executable,"-X","utf8","-B","runtime/test_correspondence.py",out/"correspondence.json"),
           flush=True)
     print(run(sys.executable,"-X","utf8","-B","runtime/test_context.py",args.source.resolve(),out,
               timeout=1800),flush=True)

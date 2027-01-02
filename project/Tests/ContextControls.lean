@@ -21,11 +21,15 @@ run_cmd
               ``Assurance.Completeness.complete_iff, ``Assurance.Completeness.required_witness,
               ``Assurance.Completeness.omitted, ``Assurance.Completeness.no_reuse,
               ``Assurance.Completeness.all_usable, ``prior_use_complete,
-              ``Assurance.Research.research_complete, ``Assurance.Research.submission_checked] do
+              ``Assurance.Research.research_complete, ``Assurance.Research.submission_checked,
+              ``Assurance.Correspondence.agrees_iff, ``Assurance.Correspondence.reject_mismatch,
+              ``Assurance.Correspondence.supported_role, ``Assurance.Research.study_correspondence,
+              ``Assurance.Research.same_counts, ``use_correspondence] do
       Assurance.Language.auditAxioms n
 
 #guard !unanimous []
-#guard !single ⟨["A","B"], [["A"],["B"]], 1, 2, 3, "", [], false⟩
+#guard !single ⟨⟨"x","op","","","site","cfg","tx",1,"effect","y"⟩,
+  ["A","B"], [["A"],["B"]], 1, 2, 3, "", [], false⟩
 #guard !protectedProfile ⟨true, ["one"], [⟨["one"], true⟩]⟩
 #guard protectedProfile ⟨true, ["one","two"], [⟨["one","two"], true⟩]⟩
 #guard (unionTicks [⟨1,4⟩,⟨3,6⟩] ⟨2,7⟩).length == 4

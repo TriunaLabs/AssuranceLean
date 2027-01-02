@@ -1,5 +1,8 @@
 # Evidence completeness for research and prior commercial use
 
+The [correspondence checks](CORRESPONDENCE.md) also compare the content of each admitted exhibit
+with its assigned role. An otherwise complete packet can still fail that comparison.
+
 A correct calculation can lack the evidence needed to support a research assertion. A record of
 execution can lack the rest of a prior-use dossier. In both situations the reviewer should see
 what is missing and the decision must stay on hold.
@@ -47,7 +50,7 @@ of the exact reviewed row, including the source digest, revision and subject. Us
 the subject, parent and child limitations, period and cutoff of a prior-use claim.
 
 The [compiled interface](ContextGate.lean) receives an array of the mode and a batch of inputs.
-Each witness contains `kind`, `scope`, `digest` and Boolean `supported`. Pins use 64 lowercase
+Each witness contains `kind`, `scope`, `digest`, parsed `body` and Boolean `supported`. Pins use 64 lowercase
 hexadecimal characters. Only the host issues admissions. The raw checker is a model evaluator.
 
 | Mode | Input and result |

@@ -18,7 +18,8 @@ def reviewBatch {α : Type} [FromJson α] (input fallback : Json) (fn : α → J
     | .error _ => fallback)
 
 def malformed : Json := Json.mkObj [
-  ("ready", toJson false), ("complete", toJson false), ("error", toJson "invalid-evidence")]
+  ("ready", toJson false), ("complete", toJson false), ("corresponds", toJson false),
+  ("error", toJson "invalid-evidence")]
 
 def evidenceFields (p : Assurance.Completeness.Profile) (scope : String)
     (ws : List Assurance.Completeness.Witness) : List (String × Json) :=
@@ -41,6 +42,13 @@ def runQuery (mode : String) (input : Json) : Except String Json :=
   | "counterexample" => batch input counterexample
   | "research" => reviewBatch input malformed fun (s : Assurance.Research.Submission) =>
       Json.mkObj ([("arithmetic", toJson (arithmetic s.calculation)),
+        ("targetValid", toJson (Assurance.Correspondence.validStudy s.claim.target)),
+        ("countsMatch", toJson (s.calculation.events == s.claim.target.events &&
+                               s.calculation.total == s.claim.target.total)),
+        ("corresponds", toJson (Assurance.Completeness.complete .research s.claim.citation
+          s.claim.premises && Assurance.Research.consistent s)),
+        ("mismatched", toJson (Assurance.Correspondence.mismatches
+          (Assurance.Research.studyRule s.claim) s.claim.premises)),
         ("ready", toJson (Assurance.Research.ready s))] ++
         evidenceFields .research s.claim.citation s.claim.premises)
   | "assertion" => reviewBatch input (toJson false) (toJson ∘ Assurance.Research.permitted)
@@ -51,6 +59,10 @@ def runQuery (mode : String) (input : Json) : Except String Json :=
   | "union" => batch input (fun (p : Nat × Nat × Nat) => feasibleUnion p.1 p.2.1 p.2.2)
   | "dossier" => reviewBatch input malformed fun (d : Dossier) =>
       Json.mkObj ([("single", toJson (single d)), ("timing", toJson (timing d)),
+        ("targetValid", toJson (Assurance.Correspondence.validUse d.target d.earliest d.latest)),
+        ("corresponds", toJson (Assurance.Completeness.complete .priorUse d.scope d.facts &&
+          consistentUse d)),
+        ("mismatched", toJson (Assurance.Correspondence.mismatches (useRule d) d.facts)),
         ("ready", toJson (packet d))] ++ evidenceFields .priorUse d.scope d.facts)
   | "invoice" => batch input invoice
   | "payment" => batch input Assurance.PaymentRetry.decideRetry

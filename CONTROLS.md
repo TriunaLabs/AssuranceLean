@@ -40,6 +40,8 @@ The standard umbrella keeps its original requirement inventory.
 The [evidence completeness walkthrough](project/COMPLETENESS.md) describes the six research
 premises and seven prior-use facts that Lean requires. See **completeness.json** for individual
 omissions, rejected shortcuts and positive controls from the compiled interface and host.
+The [correspondence walkthrough](project/CORRESPONDENCE.md) shows why a complete packet can
+still fail when its exhibits describe different events. See **correspondence.json** for the replay.
 
 ## What the checks cover
 

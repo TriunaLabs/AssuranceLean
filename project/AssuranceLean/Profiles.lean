@@ -1,4 +1,4 @@
-import AssuranceLean.Completeness
+import AssuranceLean.Correspondence
 set_option warningAsError true
 namespace Assurance.Profiles
 open Lean
@@ -32,6 +32,7 @@ theorem actual_union (a b overlap : Nat) (x : overlap ≤ a) (y : overlap ≤ b)
     feasibleUnion a b (a+b-overlap) = true := by simp [feasibleUnion]; omega
 
 structure Dossier where
+  target : Correspondence.UseTarget
   limitations : List String
   references : List (List String)
   earliest : Nat
@@ -53,7 +54,13 @@ def timing (d : Dossier) : String :=
   else if d.latest ≤ d.cutoff then "within"
   else if d.earliest > d.cutoff then "outside" else "indeterminate"
 
+def useRule (d : Dossier) := Correspondence.practice d.target d.limitations
+
+def consistentUse (d : Dossier) :=
+  Correspondence.validUse d.target d.earliest d.latest && Correspondence.agrees (useRule d) d.facts
+
 def packet (d : Dossier) : Bool :=
+  consistentUse d &&
   timing d == "within" && !d.limitations.isEmpty &&
   d.limitations.all (fun k => !k.trimAscii.isEmpty) && !d.conflicted &&
   Completeness.complete .priorUse d.scope d.facts
@@ -63,6 +70,15 @@ theorem supported {d : Dossier} (h : packet d = true) :
     d.limitations ≠ [] ∧ Completeness.complete .priorUse d.scope d.facts = true := by
   simp [packet, timing] at h
   grind
+
+theorem use_correspondence {d : Dossier} (h : packet d = true) :
+    ∀ k ∈ Completeness.required .priorUse,
+      ∃ w ∈ d.facts, w.kind = k ∧ w.scope = d.scope ∧ w.supported = true ∧
+        useRule d k = some w.body.compress := by
+  have ok : Correspondence.agrees (useRule d) d.facts = true := by
+    simp [packet, consistentUse] at h
+    grind
+  exact fun _ hk => Correspondence.supported_role (supported h).2.2.2.2 ok hk
 
 theorem prior_use_complete {d : Dossier} (h : packet d = true) :
     d.facts.length = 7 ∧ ∀ k ∈ Completeness.required .priorUse,

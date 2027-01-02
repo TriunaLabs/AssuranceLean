@@ -58,6 +58,7 @@ theorem difference_impossible (a b c d x y reported : Int)
     (outside : reported < a - d ∨ b - c < reported) : x - y ≠ reported := by omega
 
 structure Assertion where
+  target : Correspondence.StudyTarget
   citation : String
   approvedCitation : String
   subject : String
@@ -71,7 +72,14 @@ structure Assertion where
   training : Bool
   deriving Lean.FromJson
 
+def studyRule (a : Assertion) :=
+  Correspondence.study a.target a.subject a.cohort a.citation a.policy
+
+def consistentStudy (a : Assertion) :=
+  Correspondence.validStudy a.target && Correspondence.agrees (studyRule a) a.premises
+
 def permitted (a : Assertion) :=
+  consistentStudy a &&
   a.citation == a.approvedCitation && !a.citation.isEmpty && a.subject == a.cohort &&
   !a.subject.trimAscii.isEmpty && Completeness.complete .research a.citation a.premises && a.mapped &&
   a.qualifiers && a.policy.isSome && a.policy == a.current && !(a.training && a.benchmark)
@@ -97,14 +105,32 @@ structure Submission where
   calculation : Profiles.Research
   deriving Lean.FromJson
 
+def consistent (s : Submission) :=
+  consistentStudy s.claim && s.calculation.events == s.claim.target.events &&
+  s.calculation.total == s.claim.target.total
+
 def ready (s : Submission) :=
-  permitted s.claim && Profiles.arithmetic s.calculation == "established"
+  permitted s.claim && Profiles.arithmetic s.calculation == "established" && consistent s
 
 theorem submission_checked {s : Submission} (h : ready s = true) :
     Completeness.complete .research s.claim.citation s.claim.premises = true ∧
     Profiles.arithmetic s.calculation = "established" := by
   simp [ready] at h
-  exact ⟨(gated _ h.1).2.2.1, h.2⟩
+  exact ⟨(gated _ h.1.1).2.2.1, h.1.2⟩
+
+theorem study_correspondence {a : Assertion} (h : permitted a = true) :
+    ∀ k ∈ Completeness.required .research,
+      ∃ w ∈ a.premises, w.kind = k ∧ w.scope = a.citation ∧ w.supported = true ∧
+        studyRule a k = some w.body.compress := by
+  have ok : Correspondence.agrees (studyRule a) a.premises = true := by
+    simp [permitted, consistentStudy] at h
+    grind
+  exact fun _ hk => Correspondence.supported_role (gated a h).2.2.1 ok hk
+
+theorem same_counts {s : Submission} (h : ready s = true) :
+    s.calculation.events = s.claim.target.events ∧ s.calculation.total = s.claim.target.total := by
+  simp [ready, consistent] at h
+  grind
 
 /-- Agreement on the calculation leaves the independent replication record undetermined. -/
 structure Study where

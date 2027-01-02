@@ -4,6 +4,7 @@ from fractions import Fraction
 from continuation import pin, one, check, Session
 from records import digest, require
 from documents import fields, nat, label
+from evidence_wire import parse
 
 # Fixture vocabulary only. Completeness and missing categories come from the compiled checker.
 FACTS = ("requirements","source","build","deployment","execution","transaction","observation")
@@ -47,17 +48,19 @@ def witnesses(records, admissions):
     for item in records:
         fields(item,"kind","scope","data")
         approval = exhibit_pin(**item)
+        # The admitted bytes are the only source of the observed statement.
         rows.append(dict(kind=item["kind"],scope=item["scope"],digest=digest(item["data"]),
-                         supported=approval in admissions))
+                         supported=approval in admissions,body=parse(item["data"])))
     return rows
 
 
 def calculation(source, row, approved, *, premises=(), admissions=frozenset(), qualifiers=False,
                 policy=None, current=None):
-    fields(row,"doi","revision","bytes","locator","events","total","percent","unit","cohort","subject")
+    fields(row,"doi","revision","bytes","locator","events","total","percent","unit","cohort","subject",
+           "run","method")
     for k in ("events","total","revision"):
         nat(row[k])
-    for k in ("locator","doi","subject","cohort"):
+    for k in ("locator","doi","subject","cohort","run","method"):
         label(row[k])
     number = Fraction(row["percent"])/100
     require(number >= 0 and row["bytes"]==digest(source), "invalid input")
@@ -68,12 +71,15 @@ def calculation(source, row, approved, *, premises=(), admissions=frozenset(), q
     for revision in (policy,current):
         if revision is not None:
             nat(revision)
-    claim = dict(citation=pin(row),approvedCitation=approved,subject=row["subject"],cohort=row["cohort"],
+    work = row["doi"].lower().removeprefix("https://doi.org/").removeprefix("doi:")
+    target = dict(work=work,source=row["bytes"],**{k:row[k] for k in
+                  ("locator","revision","run","method","events","total")})
+    claim = dict(target=target,citation=pin(row),approvedCitation=approved,subject=row["subject"],cohort=row["cohort"],
                  premises=witnesses(premises,admissions),mapped=query["mapped"],qualifiers=qualifiers,
                  policy=policy,current=current,benchmark=True,training=False)
     result = one("research",dict(claim=claim,calculation=query))
     require("error" not in result, "invalid research submission")
-    return dict(result,work=row["doi"].lower().removeprefix("https://doi.org/").removeprefix("doi:"),
+    return dict(result,work=work,
                 revision=pin(row),replicated="unknown",generalizes="unknown",training=False,action="hold")
 
 
@@ -90,17 +96,19 @@ def export(chain, scope, recipient, accepted):
     return dict(scope=scope,receiver=recipient,original=pin(chain),count=len(chain),redacted=True)
 
 
-def prior_scope(subject, parent, child, period, cutoff):
-    label(subject)
-    require(subject.strip(), "empty prior-use subject")
-    return pin(["prior-use/1",subject,parent,child,period,cutoff])
+def prior_scope(target, parent, child, period, cutoff):
+    fields(target,"subject","operation","source","build","site","configuration","transaction",
+           "tick","effect","observer")
+    for key,value in target.items():
+        nat(value) if key=="tick" else label(value)
+    return pin(["prior-use/2",target,parent,child,period,cutoff])
 
 
-def dossier(parent, child, references, period, cutoff, facts, adverse, *, subject, admissions):
+def dossier(parent, child, references, period, cutoff, facts, adverse, *, target, admissions):
     keys = list(dict.fromkeys([*parent,*child]))
     require(keys and all(type(k) is str and k.strip() for k in keys), "claim mapping")
-    scope = prior_scope(subject,parent,child,period,cutoff)
-    row = dict(limitations=keys,references=references,earliest=period[0],latest=period[1],
+    scope = prior_scope(target,parent,child,period,cutoff)
+    row = dict(target=target,limitations=keys,references=references,earliest=period[0],latest=period[1],
                cutoff=cutoff,scope=scope,facts=witnesses(facts,admissions),conflicted=bool(adverse))
     result = one("dossier",row)
     require("error" not in result, "invalid prior-use submission")

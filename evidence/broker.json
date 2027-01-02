@@ -1,0 +1,32 @@
+{
+  "research": {
+    "change": "Correction to cohort mapping",
+    "affected": {
+      "build": "quarantined",
+      "restore": "quarantined",
+      "dispatch": "quarantined",
+      "finish": "quarantined"
+    },
+    "unrelated": "prior-use",
+    "unrelatedResult": "accepted",
+    "targetReadyAfterPublication": false,
+    "freshReview": "accepted",
+    "sourceChecks": 8,
+    "externalDelivery": false
+  },
+  "prior-use": {
+    "change": "Observer withdrew the execution record",
+    "affected": {
+      "build": "quarantined",
+      "restore": "quarantined",
+      "dispatch": "quarantined",
+      "finish": "quarantined"
+    },
+    "unrelated": "research",
+    "unrelatedResult": "accepted",
+    "targetReadyAfterPublication": true,
+    "freshReview": "accepted",
+    "sourceChecks": 8,
+    "externalDelivery": false
+  }
+}

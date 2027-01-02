@@ -27,7 +27,10 @@ run_cmd
               ``Assurance.Correspondence.supported_role, ``Assurance.Research.study_correspondence,
               ``Assurance.Research.same_counts, ``use_correspondence,
               ``AssuranceRuntime.ContextReuse.exact_reuse, ``AssuranceRuntime.ContextReuse.reject_drift,
-              ``AssuranceRuntime.ContextReuse.research_review, ``AssuranceRuntime.ContextReuse.practice_review] do
+              ``AssuranceRuntime.ContextReuse.research_review, ``AssuranceRuntime.ContextReuse.practice_review,
+              ``AssuranceRuntime.ContextReuse.before_dispatch, ``AssuranceRuntime.ContextReuse.before_accept,
+              ``AssuranceRuntime.ContextReuse.blocked_source, ``AssuranceRuntime.ContextReuse.stale_step,
+              ``AssuranceRuntime.ContextReuse.terminal, ``AssuranceRuntime.ContextReuse.no_revival] do
       Assurance.Language.auditAxioms n
 
 #guard !unanimous []

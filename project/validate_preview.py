@@ -76,6 +76,11 @@ def main():
             raise SystemExit(f"{name} failed. See {output / (name + '.log')}")
 
     native = read(output / "native.json")
+    same = read(output / "context" / "broker.json") == read(ROOT / "evidence/broker.json")
+    results["publishedBroker"] = "PASS" if same else "FAIL"
+    if not same:
+        save()
+        raise SystemExit("Live context broker replay differs from the published evidence")
     same = read(output / "context" / "reuse.json") == read(ROOT / "evidence/reuse.json")
     results["publishedReuse"] = "PASS" if same else "FAIL"
     if not same:

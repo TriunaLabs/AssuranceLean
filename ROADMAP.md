@@ -74,10 +74,11 @@ Scope, freshness and revocation already have concrete examples in AssuranceRunti
 each structured exhibit against the reviewed target. Both gates remain prerequisites when a
 review continues from saved context.
 
-**AL-07 extension in progress.** [Guarded context reuse](project/CONTEXT-REUSE.md) starts with
-a Lean eligibility check for those two profiles. Next, bind it to the live continuation broker
-and test invalidation during use. Qualify a provider and measure the economics separately before
-turning on any reuse. Keep AL-07 partial until its integration criteria are met.
+**AL-07 extension in progress.** The [local context broker](project/CONTEXT-REUSE.md) now rechecks
+signed continuations, journal dependencies and both Lean reviews at build, restore, dispatch
+and result acceptance. The [paired replay](evidence/broker.json) exercises invalidation during
+use. AL-07 remains partial. Next, test crash recovery and more selective invalidation within
+one scope, then qualify a provider and measure the economics separately.
 
 The [calibration history pilot](project/CASE-HISTORY.md) exercises another part of the longer-term operational trust architecture. Two independently approved workflows share a signed evidence revision. A reviewer can trace a correction forward to affected decisions and trace each decision back to the evidence available at acceptance. Moving this into a product requires an adapter that captures every relevant dependency, an integrity-protected history across policy and key changes, and a review process that records the disposition of each affected decision.
 

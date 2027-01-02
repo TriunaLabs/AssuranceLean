@@ -18,13 +18,13 @@ REPORT = {}
 
 
 class Selective(unittest.TestCase):
-    def setup_case(self, profile):
+    def setup_case(self, profile, database=None):
         f = fixtures.Study()
         self.addCleanup(f.doCleanups)
         f.setup_profile(profile)
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        db = str(Path(folder.name) / "review.sqlite")
+        db = database or str(Path(folder.name) / "review.sqlite")
         self.addCleanup(lambda: f.db.close())
         self.db_path = db
         index = ProofIndex.read(SOURCE, profile)

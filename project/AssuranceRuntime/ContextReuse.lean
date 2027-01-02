@@ -70,4 +70,95 @@ theorem research_review (r : Request) (s : Research.Submission) (h : study r s =
 theorem practice_review (r : Request) (d : Profiles.Dossier) (h : practice r d = true) :
     Profiles.packet d = true := (Bool.and_eq_true _ _ |>.mp h).1
 
+/-- The host authenticates the scoped journal. Lean evaluates each source at this tick. -/
+structure Notice where
+  ref : String
+  kind : String
+  start : Nat
+  expiry : Nat
+  deriving FromJson
+
+structure Boundary where
+  prior : String
+  command : String
+  request : Request
+  links : List (String × String)
+  events : List Notice
+  deriving FromJson
+
+def blocks (now : Nat) (ref : String) (n : Notice) : Bool :=
+  n.ref == ref && decide (n.start ≤ now) &&
+    (n.kind == "retire" || (n.kind == "challenge" && decide (now < n.expiry)))
+
+def supportedAt (now : Nat) (ns : List Notice) (ref : String) : Bool :=
+  Completeness.isPin ref &&
+  ns.any (fun n => n.ref == ref && n.kind == "support" && decide (n.start ≤ now ∧ now < n.expiry)) &&
+  !(ns.any (blocks now ref))
+
+def current (b : Boundary) : Bool :=
+  !b.links.isEmpty && decide (b.links.map Prod.fst = b.request.exhibits.map Prod.fst) &&
+  b.events.all (fun n => ["support","challenge","retire"].contains n.kind) &&
+  b.links.all (fun link => supportedAt b.request.handshake.now b.events link.2)
+
+theorem blocked_source (b : Boundary) (link : String × String) (n : Notice)
+    (l : link ∈ b.links) (e : n ∈ b.events)
+    (h : blocks b.request.handshake.now link.2 n = true) : current b = false := by
+  have veto : b.events.any (blocks b.request.handshake.now link.2) = true :=
+    List.any_eq_true.mpr ⟨n, e, h⟩
+  have bad : supportedAt b.request.handshake.now b.events link.2 = false := by
+    simp [supportedAt, veto]
+  have fail : (b.links.all fun k => supportedAt b.request.handshake.now b.events k.2) = false := by
+    rw [Bool.eq_false_iff]
+    intro ok
+    have good := List.all_eq_true.mp ok link l
+    simp [bad] at good
+  simp [current, fail]
+
+/-- One attempt per signed operation. A failed check consumes the attempt. -/
+def advance (prior command : String) (ok : Bool) : String :=
+  if !ok then "quarantined"
+  else match prior, command with
+    | "new", "build" => "built"
+    | "built", "restore" => "restored"
+    | "restored", "dispatch" => "running"
+    | "running", "finish" => "accepted"
+    | _, _ => "quarantined"
+
+def decideStep (b : Boundary) (review : Bool) :=
+  advance b.prior b.command (current b && review)
+
+theorem stale_step (b : Boundary) (review : Bool) (h : current b = false) :
+    decideStep b review = "quarantined" := by
+  simp [decideStep, h, advance]
+
+theorem before_dispatch (p c : String) (ok : Bool) :
+    advance p c ok = "running" ↔ p = "restored" ∧ c = "dispatch" ∧ ok = true := by
+  unfold advance
+  split <;> simp_all
+  split <;> simp_all <;> grind
+
+theorem before_accept (p c : String) (ok : Bool) :
+    advance p c ok = "accepted" ↔ p = "running" ∧ c = "finish" ∧ ok = true := by
+  unfold advance
+  split <;> simp_all
+  split <;> simp_all <;> grind
+
+def replay (p : String) (xs : List (String × Bool)) :=
+  xs.foldl (fun state e => advance state e.1 e.2) p
+
+theorem terminal (xs : List (String × Bool)) :
+    replay "quarantined" xs = "quarantined" := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    have stuck : advance "quarantined" x.1 x.2 = "quarantined" := by
+      cases h : x.2 <;> simp [advance]
+    unfold replay
+    rw [List.foldl_cons, stuck]
+    exact ih
+
+theorem no_revival (p c : String) (xs : List (String × Bool)) :
+    replay p ((c, false) :: xs) = "quarantined" := by
+  exact terminal xs
+
 end AssuranceRuntime.ContextReuse

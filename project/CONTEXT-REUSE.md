@@ -32,14 +32,56 @@ policy, bind digests to the real bytes and ordered token IDs, and supply trustwo
 permissions and epochs. Lean checks the supplied values. This experiment cannot release native
 state, authorize a cold run, attest to the model or dispatch work.
 
+## Live revalidation in the local broker
+
+The [broker](runtime/context_broker.py) shares the continuation's SQLite transaction and
+signed evidence ledger. Its worker needs a separate authority signature for each attempt.
+The grant commits to the accepted session, profile, review, exhibit digests, selected sources,
+runtime identity and exact token prefix. A current permission check can still veto the grant.
+
+At each boundary the broker authenticates the journal and projects the source pins, event kinds
+and validity windows to Lean. The `broker-research` and `broker-prior-use` queries check that
+each role links to a live source, that the structured review passes and that the attempted
+transition is legal. Challenges block support during their half-open intervals. Retirement
+blocks it permanently from its effective tick. A pending evidence change fences use before
+the monitor publishes its next decision. After a positive verdict the broker reads the
+inputs again under the same write lock.
+
+| Boundary | Passing path | If invalidated |
+| --- | --- | --- |
+| Build | Seal the synthetic token IDs in an ephemeral local vault | No entry retained |
+| Restore | Decrypt locally and match the prefix | Discard the entry |
+| Dispatch | Compute a pending local result digest | No work started |
+| Finish | Match the pending digest and record it in the journal | Discard the pending result |
+
+Lean proves that a blocked source makes the transition fail and that no sequence of later
+operations can revive a quarantined attempt. The broker rejects replay of terminal operations.
+The [signed replay](runtime/test_context_broker.py) interrupts four separate attempts at these
+boundaries in each profile. The two profiles use different scoped connections to one database.
+
+| Signed change | Decision after revalidation | Recovery |
+| --- | --- | --- |
+| Research mapping challenged for a cohort correction | The review reopens | After the challenge window ends, obtain a fresh signed continuation and grant |
+| Observer withdraws an execution record through its remaining lifetime | The review still has a backup route, but the withdrawn pin fails | Select the backup explicitly and obtain fresh approval |
+
+In both directions the unrelated profile finishes its existing work. The
+[recorded results](../evidence/broker.json) also cover the source predicate separately with
+unchanged review and permission inputs. Run `python -B validate_context.py OUT --source COUNTERMODELS`
+from the project directory with a fresh output directory and the AL-02 replay as input.
+
+This is local shadow execution. No model server runs. The worker returns only the phase,
+reason and `action = hold`. The host vouches for the mapping between structured exhibits and
+journal sources, runtime measurements, monotone epochs, permissions and the clock. A grant
+binds that mapping. Lean checks its coverage and source status. A changed head invalidates
+the whole signed scope even when the target remains ready. Checks occur at use boundaries.
+There is no background cancellation of an external job or automatic cold execution.
+
 ## Next acceptance exercises
 
-1. **Connect the broker to live dependencies.** Derive keys from signed continuation records
-   and the actual source graph. Bind owner, recipient, policy revision, model weights, adapter,
-   template, quantization, cache format and position rules. Recheck at build, restore, dispatch
-   and result acceptance. Change a research mapping or prior-use observation between each pair
-   of stages. Quarantine stale results, deny rollback and preserve an unrelated review.
-   Require independent permission for cold execution. Abstain if authority is unknown.
+1. **Recover safely and narrow invalidation.** Test crashes between durable transitions and loss
+   of local state, replay after restart, and concurrent attempts on the same operation. Compare
+   dependency-specific freshness with the current conservative scope fence. Preserve independent
+   permission for cold execution.
 2. **Qualify a local provider in isolation.** Use an authorized disposable instance and a frozen
    task set. Record actual model and runtime identity. Compare paired runs with identical prompt
    tokens. Require a measured cold miss, a verified warm prefix hit, consistent counters,

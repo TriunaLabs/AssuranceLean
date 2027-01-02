@@ -42,8 +42,8 @@ def percentiles(samples):
 class Run(unittest.TestCase):
     sign, proposal, approve, rows = Staging.sign, Staging.proposal, Staging.approve, Staging.rows
 
-    def session(self, profile, invoice):
-        f = self.f = fixtures.Selective.setup_case(self,profile)
+    def bootstrap(self, profile, invoice, database=None):
+        f = self.f = fixtures.Selective.setup_case(self,profile,database)
         self.keys = {r:CryptoSigner.generate_ed25519() for r in ("authority","issuer","ci","service")}
         roots = {"keys":{r:dict(id=k.public_key.keyid,key=k.public_key.to_dict()) for r,k in self.keys.items()}}
         policy = Policy("session1","worker","operator",5,65536,10,(("a","b"),("c","d"),("e","f")),True,True,True)
@@ -87,6 +87,11 @@ class Run(unittest.TestCase):
                          "service",c.ACK)
             review = signed(dict(schema="skill/1",skill=env["skill"],expiry=18,controls="enforced"),"ci",c.SKILL)
             return signed(owner,"authority",c.OWNER),offer,ack,review,tree,records,content
+        return env, tree, invoice_row, bundle, core, records, signed
+
+    def session(self, profile, invoice):
+        env, tree, invoice_row, bundle, core, records, signed = self.bootstrap(profile,invoice)
+        a,w,f = self.admin,self.worker,self.f
         self.assertRaises(ValueError,a.accept,*bundle(ready=False))
         self.assertRaises(ValueError,a.accept,*bundle(dict(core,unknown="edited")))
         self.assertRaises(ValueError,a.accept,*bundle({k:v for k,v in core.items() if k!="correction"}))
@@ -105,6 +110,7 @@ class Run(unittest.TestCase):
             env[field] = "changed"
             self.assertFalse(w.snapshot()["fresh"])
             env[field] = old
+        scope = f.ledger.scope
         vault = c.Vault(scope,"ephemeral",b"private state")
         permit = dict(schema="native/1",basis=a._basis(a._load())[2],scope=scope,parent=vault.source,
                       edge="append-review",nonce="once",expiry=12)

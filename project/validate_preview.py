@@ -76,6 +76,11 @@ def main():
             raise SystemExit(f"{name} failed. See {output / (name + '.log')}")
 
     native = read(output / "native.json")
+    same = read(output / "context" / "reuse.json") == read(ROOT / "evidence/reuse.json")
+    results["publishedReuse"] = "PASS" if same else "FAIL"
+    if not same:
+        save()
+        raise SystemExit("Context reuse replay differs from the published evidence")
     same = read(output / "context" / "correspondence.json") == read(ROOT / "evidence/correspondence.json")
     results["publishedCorrespondence"] = "PASS" if same else "FAIL"
     if not same:

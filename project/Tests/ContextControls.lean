@@ -1,4 +1,5 @@
 import AssuranceRuntime.ContextGuard
+import AssuranceRuntime.ContextReuse
 import AssuranceRuntime.Custody
 import AssuranceLean.Curriculum
 import AssuranceLean.EvidenceProfiles
@@ -24,7 +25,9 @@ run_cmd
               ``Assurance.Research.research_complete, ``Assurance.Research.submission_checked,
               ``Assurance.Correspondence.agrees_iff, ``Assurance.Correspondence.reject_mismatch,
               ``Assurance.Correspondence.supported_role, ``Assurance.Research.study_correspondence,
-              ``Assurance.Research.same_counts, ``use_correspondence] do
+              ``Assurance.Research.same_counts, ``use_correspondence,
+              ``AssuranceRuntime.ContextReuse.exact_reuse, ``AssuranceRuntime.ContextReuse.reject_drift,
+              ``AssuranceRuntime.ContextReuse.research_review, ``AssuranceRuntime.ContextReuse.practice_review] do
       Assurance.Language.auditAxioms n
 
 #guard !unanimous []

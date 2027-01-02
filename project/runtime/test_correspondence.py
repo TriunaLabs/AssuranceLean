@@ -63,7 +63,7 @@ def mutate(value):
     return pin("unrelated") if len(value)==64 else value+"-other"
 
 
-def exercise(research):
+def fixture(research):
     source = b"reviewed table"
     row = dict(doi="doi:10.test/example",revision=1,bytes=digest(source),locator="table1",events=1,
                total=4,percent="25.00",unit="percent",cohort="A",subject="A",run="run-1",method="count-v1")
@@ -92,6 +92,11 @@ def exercise(research):
         return host.dossier(["A"],["B"],[["A","B"]],(1,2),3,records,[],target=target,
                             admissions=admitted(records))
 
+    return scope, bodies, packet, review
+
+
+def exercise(research):
+    scope, bodies, packet, review = fixture(research)
     accepted = review(bodies)
     require(accepted["ready"] and accepted["corresponds"] and accepted["action"]=="hold","baseline")
     cases, summary, examples = [], {}, {}

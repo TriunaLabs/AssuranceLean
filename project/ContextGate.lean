@@ -1,4 +1,5 @@
 import AssuranceRuntime.ContextGuard
+import AssuranceRuntime.ContextReuse
 import AssuranceRuntime.Custody
 import AssuranceLean.Curriculum
 import AssuranceLean.EvidenceProfiles
@@ -31,6 +32,10 @@ def runQuery (mode : String) (input : Json) : Except String Json :=
   | "derive" => batch input (fun (p : Label × Label) => combine p.1 p.2)
   | "project" => batch input portable
   | "resume" => batch input AssuranceRuntime.ContextGuard.resume
+  | "reuse-research" => reviewBatch input (toJson false) fun (r, s) =>
+      toJson (AssuranceRuntime.ContextReuse.study r s)
+  | "reuse-prior-use" => reviewBatch input (toJson false) fun (r, d) =>
+      toJson (AssuranceRuntime.ContextReuse.practice r d)
   | "release" => batch input allow
   | "custody" => batch input protectedProfile
   | "transfer" => batch input transfer
